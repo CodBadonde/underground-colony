@@ -1,0 +1,3951 @@
+UNDERGROUND
+COLONY
+MASTER GAME DESIGN & DEVELOPMENT SPECIFICATION
+
+A mobile-first underground colony-survival and management game
+
+Version: Working master document 1.0
+Prepared: 19 December 2026
+Status: Consolidated design baseline with recommendations and open decisions
+
+This document consolidates the two supplied design PDFs, records the latest player decisions, and proposes a
+practical route from concept to prototype. The two original PDFs are included unmodified at the end as source
+appendices.
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+How to use this document
+This is a living design reference. It intentionally separates what has been decided from ideas that still need validation.
+Label
+
+Meaning
+
+CONFIRMED
+
+Explicitly selected or stated as the current design direction.
+
+EXISTING WORKING DESIGN
+
+Already present in the supplied design documents; retain unless deliberately changed.
+
+RECOMMENDATION
+
+Suggested direction to reduce risk or make the game easier to build and balance.
+
+OPEN DECISION
+
+A question that still needs an owner decision or prototype evidence.
+
+FUTURE / OPTIONAL
+
+A system that can be deferred until the core loop is proven.
+
+The original documents remain authoritative for their detailed catalogues, tables, example recipes, story beats and art
+checklists. Where this master document adds technical detail, it is identified as a recommendation rather than
+presented as an original decision.
+
+Contents
+1. Vision and design pillars
+2. Core gameplay loop and first playable scope
+3. Delvers, skills, aptitudes and recruitment
+4. Needs, health and Shift system
+5. Colony inventory, resources and production
+6. Buildings, construction, research and progression
+7. Finite seeded world generation
+8. Chunk streaming, camera, zoom and overview map
+9. Exploration and expeditions
+10. Offline progression and return resolution
+11. Simulation, AI and mobile performance
+12. Saving, persistence and technical architecture
+13. Story and endgame framework
+14. Art direction and UI/UX
+15. Balance, difficulty and player protection
+16. Development roadmap and prototype plan
+17. Decision register: what remains to decide
+18. Recommended next design documents
+Appendix A. Original complete design document
+Appendix B. Original Delver and time-system update
+
+Page 2
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+1. Vision and design pillars
+Underground Colony is a character-driven underground colony-survival and management game. The player grows a
+settlement below ground after an apparent surface catastrophe, managing Delvers, resources, production, research
+and exploration.
+• Character-driven progression: Delvers have independent skills and permanent aptitudes. Archetypes describe
+starting strengths, not job restrictions.
+• Mobile-first management: clear screens, readable rates, touch-friendly controls, task-based characters and
+simplified simulation.
+• Centralised colony inventory: resources are automatically added to and consumed from a shared ledger. No
+personal inventories, hauling jobs or physical stockpile transport in the first release.
+• Location matters: deposits, water veins and geothermal sites are tied to world geography and suitable extraction
+locations.
+• Research unlocks possibilities: research unlocks blueprints and recipes; construction and operating skills
+determine practical capability.
+• Meaningful exploration: the world is finite and seeded, with discoveries and expeditions that create long-term
+goals.
+• Respect short mobile sessions: players can make decisions quickly, leave the game, and return to understandable
+colony and expedition outcomes.
+Design north star: make the player feel that a small group of capable people are turning an unknown underground
+space into a functioning colony, while gradually discovering that the story they were told about the surface is false.
+
+2. Core gameplay loop and first playable scope
+The intended loop is: discover an area → identify deposits and hazards → assign Delvers → mine/build/farm/research
+→ balance colony supplies → unlock new technology → expand → send expeditions → uncover story clues and
+progress toward the elevator endgame.
+
+Recommended first playable loop
+• Start with one selected Miner in a small excavated room and a closed elevator.
+• Mine a basic deposit and complete a small construction task.
+• Establish basic water, oxygen, power and food supply, using the central ledger rather than physical logistics.
+• Introduce one or two additional Delvers and demonstrate task assignment, needs and automatic task resumption.
+• Build a research station, unlock one blueprint and construct/operate one new production building.
+• Reveal a nearby area and identify a resource deposit or cave entrance.
+• Save, close the game, reopen it and resolve a short offline interval correctly.
+Recommendation: do not build the entire building catalogue, complete research tree, animal ecosystem or elaborate
+story event system before this loop is playable and measurable.
+
+3. Delvers, skills, aptitudes and recruitment
+Existing working design: every Delver can perform every available job. Archetypes are identity and starting profiles
+only. Each skill has its own XP and calculated level; aptitudes are permanent modifiers to XP earned in that skill.
+Skill
+
+Primary use
+
+Mining
+
+Extracting underground resources and deposits.
+
+Page 3
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+Skill
+
+Primary use
+
+Construction
+
+Building, upgrading and dismantling structures.
+
+Farming
+
+Growing crops and agricultural resources.
+
+Research
+
+Generating research progress and completing research tasks.
+
+Machinery
+
+Operating, maintaining and repairing mechanical/electrical equipment.
+
+Cooking
+
+Preparing food and unlocking higher-skill meals.
+
+Medicine
+
+Treating injuries, illness and medical conditions.
+
+Animal Care
+
+Feeding, taming, breeding and managing animals.
+
+Exploration
+
+Scouting, discovering areas and expeditions.
+
+Aptitude
+
+XP multiplier
+
+Meaning
+
+Exceptional
+
+1.50×
+
+Learns fastest
+
+Talented
+
+1.25×
+
+Naturally good
+
+Average
+
+1.00×
+
+Standard learning
+
+Untalented
+
+0.75×
+
+Learns more slowly
+
+Poor
+
+0.50×
+
+Learns slowly; can still reach level 50
+
+Existing progression rules
+• Starting skill levels: 1–10. Maximum: 50. No skill decay; aptitude never changes.
+• XP to advance from current level L: 25 + (8 × L) + (0.8 × L²). Keep fractional XP internally and round display values.
+• Suggested work-speed multiplier: 1 + ((Level − 1) × 0.03), giving 100% at level 1 and 247% at level 50.
+• Aptitude affects XP gain only, not work speed, avoiding a double bonus.
+• Suggested activity XP: small mining 5; large mining 12; basic/advanced construction 8/15; plant/harvest 3/6;
+research task 10; repair 8; basic/advanced cooking 5/15; treat injury 10; feed/tame animal 3/20; discover new area 15.
+Twelve archetypes in the source design: Miner, Builder, Farmer, Scientist, Mechanic, Cook, Medic, Survivor, Explorer,
+Rancher, Electrician and Botanist. Their full starting level/aptitude matrix is retained in Appendix A.
+
+Recruitment and starting roster — existing update decisions
+• Before Shift 1, generate three starting Delvers; the player must choose one.
+• After every fifth completed Shift, at the transition into the next Shift, offer three random candidates.
+• The player may choose one or decline. The offer expires with that Shift Summary and cannot be saved for later.
+• A selected recruit arrives outside the elevator at the start of the new Shift with full personal need bars and
+ready-to-work status.
+Recommendation: candidate generation should show skill levels, aptitudes and a concise personality/biography hook.
+Avoid adding personality mechanics until their gameplay purpose is clear.
+
+4. Needs, health and Shift system
+Existing needs: hunger, rest, hygiene, toilet and health. Delvers handle routine needs automatically; critical needs
+interrupt work and the previous task resumes automatically when valid. Happiness/morale is optional and not required
+for the first version.
+
+Page 4
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+Shift timing — existing update decisions
+Setting
+
+Current rule
+
+Time unit
+
+Shift; four minutes total at normal speed, including rest.
+
+Speed
+
+1× = 4 real minutes; 2× = 2 minutes; 4× = 1 minute per Shift.
+
+Shift end
+
+Work stops, Delvers enter sleep/rest transition, speed returns to 1× and a full-screen Shift Summary appears.
+
+Sleep needs
+
+Need triggers are deferred during sleep, not discarded; they are checked at the next Shift start before normal
+work.
+
+Recruitment
+
+Every fifth completed Shift; first recurring offer after Shift 5, at start of Shift 6.
+
+Open details: exact rest duration; whether rest begins at a fixed point; behaviour when beds are unavailable or
+unreachable; full need-priority ordering; whether the player can inspect/issue commands while the summary is open;
+exact summary controls. The source update gives toilet-before-food as an example priority sequence, not a complete
+priority specification.
+Recommendation: retain the four-minute Shift as the calendar unit, but separate simulation time from UI presentation.
+The Shift Summary should be a review/decision point, not a mandatory interruption to every short session if testing
+shows it harms mobile flow. This is a playtest question, not a settled change.
+
+5. Colony inventory, resources and production
+The colony uses one authoritative central inventory ledger. Buildings and completed character tasks add to or
+consume resources automatically. There are no personal inventories, hauling jobs, physical stockpiles or
+player-managed transport routes in the first release.
+For each resource where relevant, expose current quantity, storage capacity, production, consumption and net
+change. Net rate = production − consumption. The source design's simplified rule is: A(next) = clamp(A + P − C, 0, K),
+where A is current amount, P production, C consumption and K capacity.
+
+Implementation rules carried forward
+• Track each building's active state, inputs, outputs, rate, capacity contribution and operating status.
+• Limit production by available inputs and prevent consumption below zero.
+• Define one consistent rate convention before balancing recipes; avoid mixing per-second, per-minute and per-tick
+values without conversion.
+• Reserve resources for construction and queued recipes to prevent double-spending.
+• When storage is full, pause production or apply a visible overflow policy.
+• For oxygen, water and electricity, show reserve, capacity, production, consumption, net rate and estimated depletion
+time when net rate is negative.
+• Do not simulate individual food items, water pipes, oxygen particles or material transport in the first mobile release.
+The complete resource catalogue, example rates, production chains, food recipes and utility chains are preserved in
+Appendix A. Quantities and durations shown in the source are placeholders until tested against population, storage,
+tick duration and expected game length.
+
+6. Buildings, construction, research and progression
+Keep three concepts distinct: research unlocks a blueprint/recipe; Construction skill and resources complete the
+construction task; the relevant operating skill affects specialist operation and efficiency. Research does not
+automatically build a structure.
+
+Page 5
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+Research Points (RP) are generated by research facilities and researchers, then spent on technology. The source
+branches include Life Support, Food Science, Agriculture, Energy, Mining & Materials, Engineering, Medicine &
+Biology, and Exploration & Trade.
+
+Progression stages
+Stage
+
+Colony objective
+
+Typical direction
+
+1 — Emergency Shelter
+
+Establish minimum viable survival.
+
+Basic oxygen, water, food, power, mining, research, sleeping, hygiene,
+toilet, first aid and lift/trade.
+
+2 — Basic Infrastructure
+
+Make essentials dependable and process
+materials.
+
+Hydroponics, improved power, refrigeration, scanner, workshops and
+communications.
+
+3 — Industrial Development
+
+Create components and access deeper
+deposits.
+
+Industrial excavation, electronics, protein farming,
+geothermal/hydrogen, medical lab and recycling.
+
+4 — Advanced Technology
+
+Improve efficiency and resilience.
+
+Advanced life support, batteries, fabrication, vertical farming and
+automation.
+
+5 — Surface Technology
+
+Reach technological independence and pursue
+endgame.
+
+Fusion, nanofabrication, advanced life support, deep core mining and
+surface link.
+
+Recommendation: build a dependency graph for every building and recipe. Each entry should include unlock,
+construction cost, footprint, build time, skill, inputs, outputs, utilities, storage, capacity, operating state, upgrade path
+and failure behaviour.
+Building catalogue, research tree and production/recipe database are the three highest-priority detailed design
+deliverables.
+
+7. Finite seeded world generation
+CONFIRMED: the world is finite and procedurally generated from a world seed. The seed should define the broad
+geology, deposits, cave layout, special locations and discovery opportunities. A new seed creates a different but
+internally consistent world.
+
+Recommended world-generation model
+• Use a deterministic generator: the same seed and generation version must reproduce the same initial world.
+• Represent the world as a finite bounded grid or set of connected regions. Decide exact width, height, depth and
+boundary treatment after a prototype.
+• Generate macro structure first (regions, strata, major voids/cave systems), then local terrain and resource deposits.
+• Use coordinate-based deterministic generation so individual regions/chunks can be generated independently without
+loading the entire map.
+• Ensure chunk/region borders join cleanly; generation must not create impossible gaps, disconnected tunnels or
+inaccessible critical resources.
+• Keep the starting area and essential early-game resources within a controlled difficulty envelope even when the rest
+of the map is random.
+• Store the seed and generation version in the save. If generation rules change in a later update, existing saves must
+remain interpretable.
+
+Recommended finite-world structure
+Use a finite world with a clear boundary, but make it large enough that the player does not routinely see the edge
+during normal colony play. Avoid an effectively endless world: it conflicts with your selected finite-world direction and
+makes completion, balance and map comprehension harder.
+
+Page 6
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+World generation decisions still needed
+Decision
+
+Recommendation
+
+Dimensions and shape
+
+Prototype a bounded horizontal/vertical underground region; tune size to exploration pacing and mobile
+memory.
+
+Generation version
+
+Store an explicit generator version alongside the seed.
+
+Critical resources
+
+Guarantee or strongly weight essential starter resources within reachable early zones.
+
+Deposits
+
+Define finite, renewable and conditionally renewable categories; show remaining quantity.
+
+Cave entrances
+
+Treat entrances as meaningful traversal/exploration nodes and expedition launch points.
+
+Special locations
+
+Use controlled rarity and authored templates inside procedural placement.
+
+Difficulty
+
+Seed should create variety, not unwinnable starts; offer difficulty separately from seed.
+
+8. Chunk streaming, camera, zoom and overview map
+CONFIRMED: show detailed local surroundings and provide a simplified overview map. Do not make the player zoom
+out indefinitely to see the entire world.
+
+Recommended rendering architecture
+• Divide the finite world into chunks/regions. Generate or load only the chunks around the colony, camera and active
+expedition points.
+• Use a loading radius plus a larger unload radius (hysteresis) to avoid repeatedly loading/unloading at chunk
+boundaries.
+• Load/generate asynchronously where possible; show a short transition or placeholder rather than blocking the main
+thread.
+• Persist only changes from generated baseline terrain where possible (terrain edits, mined deposits, built structures,
+revealed fog and event state).
+• Keep simulation state separate from visual objects. Unloaded characters and machines must not require rendered
+sprites to progress.
+• Use level of detail (LOD): full detail nearby; simplified terrain and icons at medium distance; aggregate region/deposit
+indicators on the strategic map.
+• Batch tile rendering, use atlases, object pooling and culling. Avoid one expensive object per tile if a compact
+tile/chunk representation is possible.
+
+Camera and map recommendation
+View
+
+Purpose and behaviour
+
+Local view
+
+Detailed tiles, Delvers, machines, task feedback and close interactions.
+
+Regional view
+
+Simplified terrain, colony footprint, entrances, known deposits and active expedition markers.
+
+World overview map
+
+Entire finite world as an abstract map with explored/unexplored regions, depth/biome bands and points of interest.
+
+Zoom limits
+
+Set a minimum zoom that preserves legibility and avoids forcing the renderer to draw an enormous detailed map.
+
+Navigation
+
+Tap a map marker to move the camera to the relevant place; provide a colony/home shortcut.
+
+Important: zoom limits alone are not an optimisation strategy. Combine zoom limits with LOD, chunk streaming, culling
+and an abstract overview map. The overview map should not render every tile.
+
+Page 7
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+9. Exploration and expeditions
+Exploration is already a core skill and the source design assigns it to scouting and discovering areas. Your new
+direction extends it into expeditions launched through cave entrances or other discovered access points.
+
+Recommended expedition loop
+• Reveal or discover a cave entrance, passage, shaft or other expedition site.
+• Select an expedition type and view its estimated duration, risk band, possible rewards and any required
+equipment/supplies.
+• Assign one or more Delvers. Their Exploration skill should be the primary success modifier; other skills may be
+relevant for specialist mission types.
+• While away, the Delver is unavailable for colony work and is represented on the overview map as an active
+expedition.
+• When the expedition resolves, present a report: discoveries, resources, samples, story clues, injuries, delays, losses
+or a new route.
+
+Expedition types to consider
+Type
+
+Primary purpose
+
+Potential rewards
+
+Scouting
+
+Reveal nearby passages and map information.
+
+Map reveal, entrances, deposit markers, route knowledge.
+
+Salvage
+
+Search a known cave or abandoned site.
+
+Scrap, components, tools, supplies.
+
+Resource survey
+
+Assess a geological region.
+
+Deposit quality/quantity estimates, rare samples.
+
+Research recovery
+
+Investigate unusual formations or old equipment.
+
+Research samples, data, story clues.
+
+Deep exploration
+
+Reach a hazardous or distant region.
+
+Rare resources, unique locations, major story progression.
+
+Rescue / contact
+
+Find missing people or respond to a signal.
+
+Delver recruitment, narrative events, relationships if added later.
+
+Recommendation: begin with solo expeditions and a small number of deterministic outcome bands. Add teams,
+equipment loadouts, branching events and specialist requirements only after the base system is fun.
+
+10. Offline progression and return resolution
+CONFIRMED DIRECTION: the game should continue in some manner while closed. The exact systems and limits
+remain open. Expeditions should be able to continue and resolve while the player is away, with outcomes influenced
+by expedition type, offline elapsed time and the assigned Delver's Exploration level.
+
+Recommended approach: bounded catch-up simulation
+Do not keep the entire world running in real time while the app is closed. Save a timestamp and the minimum state
+needed to calculate elapsed progress. On return, calculate elapsed time and resolve a bounded set of offline systems.
+This is more reliable, cheaper for mobile battery and easier to test than a continuously running simulation.
+System
+
+Recommended offline treatment
+
+Expeditions
+
+Advance using elapsed time and mission rules; resolve reward/risk when due.
+
+Resource production
+
+Apply aggregate production and consumption over elapsed game time, with caps and input constraints.
+
+Needs
+
+Use simplified aggregate needs; avoid unbounded starvation/death cascades while away.
+
+Character work
+
+Resolve only explicitly assigned ongoing work orders or discrete tasks; avoid simulating every movement.
+
+Buildings
+
+Use aggregate rates and state transitions; no visual updates required.
+
+Random events
+
+Use seeded event rolls with caps and clear logs; avoid repeated punitive events.
+
+Page 8
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+System
+
+Recommended offline treatment
+
+Shift calendar
+
+Decide whether offline time advances Shifts; keep Shift summaries/recruitment coherent.
+
+Story/trade
+
+Schedule a limited number of communications or offers; do not overwhelm the player on return.
+
+Expedition outcome model — recommendation
+• Each expedition has a base duration, distance/difficulty, risk profile, reward table and required/optional conditions.
+• Exploration level modifies discovery chance, success chance, speed or reward quality. Avoid applying the same skill
+bonus to every outcome dimension at full strength.
+• Elapsed offline time advances mission progress. If the player returns before completion, show remaining time; if
+complete, show a result report.
+• Use a deterministic mission seed derived from world seed, expedition ID and assigned Delver so results are stable
+across save/load and cannot reroll accidentally.
+• Include outcomes such as success, partial success, delay, injury, low reward and exceptional discovery. Character
+death should be rare or excluded until the player has clear warning and recovery systems.
+• Reward tables should scale with mission risk and duration, not simply with offline hours. Long absences should not
+create unlimited resources.
+
+Offline safety and fairness rules
+• Set a maximum offline catch-up window for the first release (the exact duration needs testing). Excess elapsed time
+should be capped or reported clearly.
+• Do not allow essential colony systems to silently destroy a save while the player is away. Consider a protected grace
+period, reserve floor or reduced offline consumption.
+• Use storage capacity and production input limits during catch-up; never award resources beyond valid capacity.
+• Show a clear return summary: time away, Shifts elapsed, resources gained/lost, expeditions completed, events,
+shortages and anything needing attention.
+• Make offline progress transparent in the UI. Explain what continues, what pauses and what is capped.
+Key unresolved choice: should the colony itself continue to consume food, oxygen and water while closed, or should
+only selected systems (especially expeditions and explicitly assigned production) advance? My recommendation is a
+hybrid: expeditions progress fully; colony production advances in aggregate; critical needs use a forgiving/capped
+model until the player returns.
+
+11. Simulation, AI and mobile performance
+The source update proposes different update frequencies for different systems rather than recalculating everything
+continuously. Its suggested starting points are a variable core simulation step around 0.1–0.25 real seconds, resource
+production/consumption around every 1 game second, needs around every 5 game seconds, trend display every 2–3
+real seconds and autosave every 5 Shifts as an unconfirmed starting point. Profile on target devices before fixing
+these values.
+
+Architecture recommendations
+• Separate simulation state, rendering state and UI state.
+• Use event-driven updates where practical: recalculate a resource network when a building changes state, not every
+frame.
+• Use different frequencies for movement/animation, needs, production, trends, UI and persistence.
+• Do not simulate detailed character pathfinding when a character is off-screen or on an offline expedition; use abstract
+task progress.
+
+Page 9
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+• Keep navigation/pathfinding bounded to loaded areas and known routes. Define how characters cross chunk
+boundaries and handle blocked routes.
+• Set a target device profile, minimum supported memory, frame-rate goal, battery/thermal budget and maximum
+active entities.
+• Measure chunk generation, loading spikes, memory use, render cost, save time and catch-up time on real mobile
+hardware.
+Do not choose final chunk dimensions, simulation tick rate or active-chunk count by intuition. Build a small profiling
+prototype and test worst-case colony density and zoom levels.
+
+12. Saving, persistence and technical architecture
+Save data should include world seed and generator version, world modifications, explored/revealed state, colony
+ledger, buildings, Delver skills/aptitudes/needs/tasks, research, Shift/calendar state, expedition state, story flags and
+last saved timestamp.
+
+Recommended persistence strategy
+• Use versioned save schemas and explicit migrations.
+• Save the deterministic world seed and sparse world changes rather than serialising every unchanged generated tile.
+• Store expedition state independently so it can be resumed and resolved safely after interruption.
+• Use atomic or staged saves so a crash during saving does not corrupt the only save.
+• Autosave at safe checkpoints (for example Shift boundaries and expedition launch/return); the source suggests
+every five Shifts as a test starting point, not a confirmed rule.
+• Offer multiple save slots if scope permits; decide local-only versus cloud synchronisation early enough to avoid
+data-model rework.
+• Protect against clock manipulation if offline rewards or competitive features ever matter. For a single-player game,
+prefer graceful handling over punitive lockouts.
+Open decisions: manual save availability; autosave cadence; multiple slots; cloud save; conflict resolution across
+devices; offline clock rollback/forward; migration policy; recovery after crash.
+
+13. Story and endgame framework
+Story premise from the source: the Miner wakes in an underground elevator with memory loss. A note says a surface
+catastrophe has left few survivors and asks the Miner to gather resources. The player grows the colony and receives
+Delvers, supplies, requests and trade through a remotely controlled elevator. The later twist proposal is that the
+catastrophe is fabricated: surface elites have kidnapped people with useful skills, suppressed memories and exploited
+their labour.
+
+Narrative stages in the source
+Stage
+
+Function
+
+Awakening
+
+The Miner wakes, finds the note and begins the colony.
+
+Mission
+
+Establish survival and fulfil surface requests.
+
+Questions
+
+Delver memories, medical clues and unusual instructions create doubt.
+
+Deception
+
+Evidence suggests the surface story and elevator control are not what they seem.
+
+Truth
+
+The player builds an Elevator Override Control Module and sends a Delver topside.
+
+Page 10
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+Names such as Elias Venn, Surface Authority and Continuity Programme are placeholders, not confirmed canon.
+Endgame scope remains open: a final cinematic, a new chapter, or player-directed escape/liberation.
+Recommendation: make story clues emerge through systems the player already uses—recruitment, trade requests,
+research, medical discoveries, rare resources and elevator messages. Avoid long exposition that interrupts the colony
+loop.
+
+14. Art direction and UI/UX
+Existing art direction: 2D side-on, mobile-first, modular terrain and reusable assets. Maintain readable silhouettes,
+consistent scale, palette, lighting and animation. The source art checklist includes terrain autotiles, geology variants,
+twelve Delver identities, resource icons, geological features, buildings/machines, machine states, props, visual effects
+and UI overlays.
+
+Recommended art and UI priorities
+• Prototype one complete Delver, one tile family, elevator, three representative machines, five resource icons and
+basic UI before mass asset production.
+• Define exact art style, tile dimensions, character height, animation frame counts, palette and UI scale before
+producing the full set.
+• Design the local view and overview map as distinct presentation modes; do not attempt to shrink the detailed scene
+into a tiny unreadable map.
+• Make aptitude and status accessible without relying on colour alone.
+• Building panels should show inputs, outputs, rates, capacity, operating state, skill requirement and clear reason for
+stoppage.
+• Shift Summary should prioritise shortages, production changes, Delver condition, completed work, events and
+recruitment availability.
+• Expedition UI should communicate risk, duration, reward bands, skill influence and whether the assigned Delver is
+unavailable.
+Full art production passes and QA checklist are retained in Appendix A.
+
+15. Balance, difficulty and player protection
+Balancing work should begin only after the tick convention and smallest complete colony loop are stable. The source
+recipe quantities, rates and research costs are examples/placeholders and need simulation-based tuning.
+• Define expected time-to-first-water, first-oxygen stability, first meal, first research unlock and first additional recruit.
+• Test low-skill and high-skill Delver profiles to ensure aptitudes matter without making some recruits mandatory.
+• Ensure random seeds vary resource placement without creating unwinnable starting conditions.
+• Create clear failure warnings and recovery options before allowing starvation, oxygen depletion or injuries to cause
+irreversible losses.
+• Balance expeditions as optional risk/reward choices, not mandatory offline chores.
+• Prevent offline progression from making active play irrelevant; cap rewards and keep interesting decisions for when
+the player is present.
+• Use difficulty settings or scenario modifiers rather than making the seed alone determine difficulty.
+
+Page 11
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+16. Development roadmap and prototype plan
+Milestone
+
+Build / validate
+
+Exit criteria
+
+1. Core simulation
+prototype
+
+Tick/time model, central ledger, resource rates, one Delver, needs,
+basic task assignment.
+
+Stable small colony loop; rates and shortages are
+understandable.
+
+2. Construction and
+research
+
+Basic terrain, mining, building placement, one research branch,
+recipes and upgrades.
+
+Player can mine, build, research and produce a
+processed resource.
+
+3. World generation
+
+Finite seeded map, region/chunk generation, deposits, entrances,
+fog/reveal and map overview.
+
+Same seed reproduces world; map streams without
+loading all detail.
+
+4. Mobile camera and
+performance
+
+Touch controls, zoom limits, LOD, culling, atlases, memory profiling.
+
+Target device handles representative colony and
+overview smoothly.
+
+5. Expeditions and offline
+
+Launch/return loop, elapsed time, Exploration modifiers, catch-up
+and return summary.
+
+Close/reopen produces consistent, fair,
+understandable outcomes.
+
+6. Save/load and
+progression
+
+Versioned persistence, recruitment, Shift summary, progression and
+story flags.
+
+Save survives app close, restart and schema migration
+test.
+
+7. Content expansion
+
+More buildings, research, recipes, geology, hazards, art and
+narrative events.
+
+Content adds variety without destabilising the core
+loop.
+
+8. Polish and release
+readiness
+
+Tutorial, accessibility, balancing, QA, crash recovery and device
+testing.
+
+New player can learn the loop; performance and save
+reliability meet targets.
+
+Recommendation: the first vertical slice should include one short offline expedition. It tests the world map, Exploration
+skill, persistence and mobile return experience together.
+
+Page 12
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+17. Decision register: what remains to decide
+Area
+
+Question to resolve
+
+Suggested next action
+
+World shape
+
+Finite world dimensions, aspect ratio, depth bands and boundary presentation.
+
+Prototype then choose.
+
+World content
+
+Biome/geology types, cave network rules, resource frequency, rare sites and
+hazards.
+
+Define generation spec.
+
+Seed handling
+
+Player-visible seed entry/sharing? Can seed be rerolled?
+
+Recommend display/copy seed; optional
+custom seed.
+
+Chunks
+
+Chunk dimensions, active radius, unload radius and save delta format.
+
+Profile prototype.
+
+Overview map
+
+How much information is revealed; filters; markers; zoom levels.
+
+Start with explored regions, entrances
+and known deposits.
+
+Exploration
+
+Can Delvers explore only discovered entrances? Can expeditions reveal new
+entrances?
+
+Define unlock chain.
+
+Expedition party
+
+Solo only or teams; equipment; supplies; injuries; rescue.
+
+Start solo; add team later.
+
+Expedition timing
+
+Real time vs game time; duration scaling; maximum duration; return while online.
+
+Use elapsed real time mapped to game
+time with cap.
+
+Expedition outcome
+
+Success bands, reward tables, partial success, injuries, loss.
+
+Deterministic seeded result with clear risk
+bands.
+
+Offline colony
+
+Which buildings operate; how needs consume; grace period; max catch-up.
+
+Hybrid aggregate simulation.
+
+Shift while offline
+
+Do Shifts advance? Are summaries queued? Does recruitment expire?
+
+Do not silently expire one-time offers;
+queue or defer offline offers.
+
+Clock handling
+
+What if device time changes or user travels time zones?
+
+Store UTC timestamp; validate elapsed
+range.
+
+Save system
+
+Slots, manual save, autosave, cloud sync, migration and recovery.
+
+Versioned local save first.
+
+Needs/rest
+
+Rest duration, bed failure, need order and offline depletion.
+
+Specify before survival balancing.
+
+UI flow
+
+Summary interaction, overview filters, expedition report and alerts.
+
+Wireframe before final art.
+
+Story canon
+
+Names, memory loss rules, surface organisation, catastrophe lie and ending.
+
+Keep current names provisional.
+
+Endgame
+
+Final cinematic vs new chapter vs player-led liberation.
+
+Choose after narrative prototype.
+
+Art specification
+
+Pixel/painted style, resolution, tile size, character height, palette and animation.
+
+Create style prototype.
+
+Commercial/operational
+
+Monetisation, ads, analytics, privacy, cloud backend and platform target.
+
+Decide before production architecture.
+
+Accessibility
+
+Colour-blind support, text scaling, touch target sizes, motion and contrast.
+
+Include from UI prototype.
+
+Page 13
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+18. Recommended next design documents
+Priority
+
+Document
+
+What it must contain
+
+1 — Essential
+
+Building database
+
+Every building: footprint, unlock, construction costs/time, skill, inputs/outputs,
+utility demand, capacity, operating state, upgrades and failure modes.
+
+2 — Essential
+
+Research tree
+
+Technologies, costs, prerequisites, branch structure, sample/resource gates and
+all unlocks.
+
+3 — Essential
+
+Production/recipe database
+
+Inputs, outputs, duration, utility demand, skill requirements, source-to-use trace
+and balancing notes.
+
+4 — High
+
+World generation specification
+
+Finite dimensions, generation layers, seed/version rules, chunk format, geology,
+deposits, cave entrances, guarantees and boundary rules.
+
+5 — High
+
+Expedition and offline specification
+
+Mission types, duration, Exploration modifiers, risk/reward tables, catch-up
+algorithm, caps, event handling and return report.
+
+6 — High
+
+Save/persistence specification
+
+Save schema, timestamps, world deltas, migrations, autosave, crash recovery
+and cloud strategy.
+
+7 — High
+
+UI wireframes
+
+Local view, overview map, building panel, Delver panel, Shift Summary,
+recruitment and expedition screens.
+
+8 — Medium
+
+Starting scenario/tutorial
+
+Initial room, starting inventory, first tasks, tutorial sequence and first Shift pacing.
+
+9 — Medium
+
+Elevator/event logic
+
+Messages, deliveries, requests, recruitment, remote control, override and
+narrative flags.
+
+10 — Medium
+
+Technical art bible
+
+Resolution, style, tile grid, scale, palette, animation, atlases, LOD and asset
+naming.
+
+Recommended immediate next step
+Create the world-generation and expedition/offline specifications next, but only after a short technical prototype proves
+chunk streaming and catch-up are viable on the intended mobile devices. In parallel, begin the building, research and
+recipe databases because they are the backbone of progression and balancing.
+
+Page 14
+
+UNDERGROUND COLONY | MASTER DESIGN SPECIFICATION
+
+Source material and appendices
+The following two documents were supplied for this design pass and are appended in full, unchanged, after the master
+specification:
+• Appendix A: Underground Colony — Complete Game Design Document (22 pages). It consolidates the original
+Game Design Blueprint & Systems Reference, the later story concept and the artwork/asset-production checklist.
+• Appendix B: Underground Colony — Delver Recruitment & Time-System Update (3 pages). It records the Shift,
+sleep/rest, Shift Summary and recruitment decisions.
+Where the master specification provides recommendations beyond those sources—especially finite seeded world
+generation, chunk streaming, overview-map LOD, expeditions and offline catch-up—those additions are explicitly
+labelled as recommendations or confirmed from the latest player direction.
+
+Page 15
+
+UNDERGROUND
+COLONY
+COMPLETE GAME DESIGN DOCUMENT
+
+A mobile-first underground colony-survival and management game
+
+Document purpose
+One consolidated reference combining the uploaded Game Design Blueprint & Systems Reference (Version 1.0), the story concept
+developed afterwards, and the artwork/asset-production checklist. Sections still needing decisions are deliberately retained and marked
+as open.
+
+Working draft • Existing design decisions, illustrative values, story proposals and unresolved questions are distinguished throughout.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+1
+
+Document guide
+Part
+
+Contents
+
+A–B
+
+Game overview, simulation, Delver characters, skills, XP, archetypes, task assignment and needs.
+
+C–E
+
+Central inventory, resource economy and complete resource catalogue.
+
+F–I
+
+Buildings, research, production chains, recipes and progression stages.
+
+J
+
+Story premise, opening, note, elevator, recruitment, mystery, reveal and endgame.
+
+K
+
+Art direction, modular environment, characters, icons, buildings, FX, UI and production checklist.
+
+L–N
+
+Balancing, implementation notes, open decisions, working decisions and next production documents.
+
+Labels: Blueprint v1.0 = carried over from the original uploaded design; Story proposal = later narrative development; Placeholder =
+illustrative value requiring balancing; Open decision = deliberately unresolved.
+The original blueprint already describes wealthy surface survivors using the underground colony to recover resources. The later story
+proposal expands this into a twist: the claimed catastrophe is fabricated and the underground workers are being exploited.
+
+A. Game overview
+A1. Vision and design principles
+Underground Colony is a character-driven underground colony-survival game. The player manages a growing settlement after an
+apparent surface catastrophe. Delvers mine resources, build infrastructure, grow food, research technology, operate machinery and
+explore deeper underground regions. A lift connects the colony to the surface, bringing new Delvers, requests, supplies, research and
+trade opportunities.
+Inspired by colony-building and survival games such as Oxygen Not Included, the game is designed specifically for mobile: clear screens,
+readable rates, task-based characters, centralised inventory and simplified simulation.
+• Character-driven progression: Delvers have independent skills, permanent aptitudes and flexible job capability.
+• Every Delver can perform every available job; archetypes describe starting strengths, not job restrictions.
+• Centralised colony inventory: resources are added and consumed automatically. No individual carrying, hauling or stockpile transport
+simulation.
+• Rate-based simulation: production and consumption are shown as supply, demand and net change per game tick.
+• Location matters: selected extractors and generators must be built on suitable deposits or geological features.
+• Research unlocks blueprints and recipes; skills determine practical capability and efficiency.
+• Mobile-first management: players set tasks and priorities; Delvers handle routine needs and resume work automatically.
+
+A2. Core game loop
+• Discover an underground area and identify deposits, water veins or geothermal sites.
+• Assign Delvers to mining, construction, farming, research, machinery, cooking, medicine, animal care or exploration.
+• Completed tasks award skill XP and add or consume resources in the colony ledger.
+• Construct and upgrade buildings using available resources and unlocked blueprints.
+• Balance ongoing production against consumption for oxygen, water, electricity, food and other supplies.
+• Research new technologies, recipes and building variants.
+• Trade resources with surface contacts, accept new Delvers and expand into deeper regions.
+
+A3. Simulation
+The simulation advances in discrete game ticks. Exact real-time tick duration is open. Buildings should use one consistent rate convention
+(e.g. units per tick or per minute).
+Mobile scope decision: do not simulate individual food items, water pipes, oxygen particles or material transport in the first release. Use
+colony-wide ledgers and building/task transactions.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+2
+
+B. Delver character system
+B1. Character properties
+Property
+
+Rule
+
+Name
+
+Player-editable; a generated name may be offered.
+
+Archetype
+
+Starting identity and suggested skill profile only; never a job restriction.
+
+Skills
+
+Each available skill tracks its own total XP and calculated level.
+
+Aptitude
+
+Permanent modifier to XP earned for that specific skill.
+
+Starting level
+
+1–10 in each skill; no new Delver starts above level 10.
+
+Maximum level
+
+50 per skill.
+
+Decay
+
+None. Skill levels never decrease and aptitude never changes.
+
+Job access
+
+Every Delver can learn and perform every available skill.
+
+Carrying skill and physical logistics simulation are removed. Delvers have no personal inventories and do not transport resources between
+buildings.
+
+B2. Skills
+Skill
+
+Governs
+
+Example completed activity
+
+Mining
+
+Extracting underground resources and deposits.
+
+Mine small rock/deposit; large deposit; specialist extraction.
+
+Construction
+
+Building, upgrading and dismantling structures.
+
+Complete basic wall or advanced structure; upgrade.
+
+Farming
+
+Growing crops and agricultural resources.
+
+Plant seed; harvest crop.
+
+Research
+
+Generating research progress and completing research tasks.
+
+Complete research task; contribute to technology project.
+
+Machinery
+
+Operating, maintaining and repairing mechanical/electrical equipment.
+
+Repair machine; machinery operation or maintenance.
+
+Cooking
+
+Preparing food and unlocking higher-skill meals.
+
+Cook basic or advanced meal.
+
+Medicine
+
+Treating injuries, illness and medical conditions.
+
+Successfully treat injury or condition.
+
+Animal Care
+
+Feeding, taming, breeding and managing animals.
+
+Feed; tame; husbandry.
+
+Exploration
+
+Scouting, discovering areas and expeditions.
+
+Discover area; complete expedition objective.
+
+B3. Aptitude
+Aptitude
+
+Colour
+
+XP multiplier
+
+Meaning
+
+Exceptional
+
+Deep green
+
+1.50×
+
+Learns fastest
+
+Talented
+
+Light green
+
+1.25×
+
+Naturally good
+
+Average
+
+Yellow
+
+1.00×
+
+Standard learning
+
+Untalented
+
+Orange
+
+0.75×
+
+Learns more slowly
+
+Poor
+
+Red
+
+0.50×
+
+Learns slowly; can still reach level 50
+
+Display aptitude as a coloured swatch or line beside each skill, plus a written label/icon for colour accessibility. Aptitude and skill level are
+separate: a talented beginner may have little experience, while an experienced Delver may have ordinary aptitude.
+
+B4. XP progression
+XP required to advance from current level L to L+1: 25 + (8 × L) + (0.8 × L²). Keep decimal precision internally and round displayed
+values. Total XP thresholds are cumulative. Level 50 is the hard cap.
+Level
+
+XP to next
+
+1
+
+34
+
+2
+
+44
+
+3
+
+56
+
+5
+
+85
+
+10
+
+185
+
+15
+
+325
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+3
+
+Level
+
+XP to next
+
+20
+
+505
+
+25
+
+725
+
+30
+
+985
+
+35
+
+1,285
+
+40
+
+1,625
+
+45
+
+2,005
+
+49
+
+2,338
+
+B5. Suggested activity XP
+Activity
+
+Skill
+
+Base XP
+
+Mine small rock / deposit
+
+Mining
+
+5
+
+Mine large deposit
+
+Mining
+
+12
+
+Build basic wall / advanced structure
+
+Construction
+
+8 / 15
+
+Plant seed / harvest crop
+
+Farming
+
+3/6
+
+Complete research task
+
+Research
+
+10
+
+Repair machine
+
+Machinery
+
+8
+
+Cook basic / advanced meal
+
+Cooking
+
+5 / 15
+
+Treat injury
+
+Medicine
+
+10
+
+Feed animal / tame animal
+
+Animal Care
+
+3 / 20
+
+Discover new area
+
+Exploration
+
+15
+
+Award XP only when the activity successfully completes; no XP for starting or cancelling. Multiply base XP by the relevant aptitude
+modifier and retain fractional XP internally.
+
+B6. Work speed and milestones
+Suggested work-speed multiplier = 1 + ((Level − 1) × 0.03). Level 1 = 100%; level 50 = 247%. Aptitude affects XP gain only, not work
+speed, to avoid double-rewarding talented characters.
+Level
+
+Speed
+
+1
+
+100%
+
+10
+
+127%
+
+20
+
+157%
+
+30
+
+187%
+
+40
+
+217%
+
+50
+
+247%
+
+Consider specialist unlocks or bonuses at levels 10, 20, 30, 40 and 50; tune individual skill bonuses separately.
+
+B7. Twelve archetype starting profiles
+Each cell is starting level / aptitude code. E = Exceptional; T = Talented; A = Average; U = Untalented; P = Poor. Multipliers are listed in
+section B3.
+Archetype
+
+Mining
+
+Construct.
+
+Farming
+
+Research
+
+Machinery
+
+Cooking
+
+Medicine
+
+Animal care
+
+Exploration
+
+Miner
+
+10/E
+
+7/T
+
+2/U
+
+2/U
+
+4/A
+
+2/U
+
+2/P
+
+2/P
+
+5/A
+
+Builder
+
+5/A
+
+10/E
+
+3/U
+
+3/A
+
+7/T
+
+2/P
+
+2/P
+
+2/P
+
+3/A
+
+Farmer
+
+2/U
+
+3/A
+
+10/E
+
+3/A
+
+2/U
+
+7/T
+
+4/A
+
+8/T
+
+3/A
+
+Scientist
+
+2/P
+
+3/A
+
+4/A
+
+10/E
+
+8/T
+
+3/U
+
+6/T
+
+3/A
+
+5/A
+
+Mechanic
+
+4/A
+
+7/T
+
+2/U
+
+6/T
+
+10/E
+
+2/P
+
+2/P
+
+2/P
+
+3/A
+
+Cook
+
+2/P
+
+2/P
+
+7/T
+
+3/A
+
+2/P
+
+10/E
+
+5/A
+
+5/A
+
+2/U
+
+Medic
+
+2/P
+
+2/P
+
+3/A
+
+7/T
+
+3/A
+
+4/A
+
+10/E
+
+7/T
+
+4/A
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+4
+
+Archetype
+
+Mining
+
+Construct.
+
+Farming
+
+Research
+
+Machinery
+
+Cooking
+
+Medicine
+
+Animal care
+
+Exploration
+
+Survivor
+
+6/T
+
+5/A
+
+5/A
+
+1/P
+
+2/U
+
+3/A
+
+2/U
+
+4/A
+
+6/T
+
+Explorer
+
+8/T
+
+4/A
+
+3/U
+
+5/A
+
+3/A
+
+3/A
+
+5/A
+
+4/A
+
+10/E
+
+Rancher
+
+2/P
+
+3/A
+
+6/T
+
+3/A
+
+2/U
+
+5/A
+
+5/A
+
+10/E
+
+3/U
+
+Electrician
+
+3/A
+
+6/T
+
+2/P
+
+6/T
+
+10/E
+
+2/P
+
+2/P
+
+2/P
+
+4/A
+
+Botanist
+
+1/P
+
+2/P
+
+10/E
+
+8/T
+
+2/U
+
+5/A
+
+6/T
+
+7/T
+
+4/A
+
+Archetypes are suggested identities, not job locks. A Delver may start high with ordinary/poor aptitude (prior experience), or low with high
+aptitude and faster learning. Former Hauler is renamed Survivor, with Carrying removed.
+
+C. Task assignment and character needs
+C1. Task assignment
+Players assign Delvers to finite jobs (mine this deposit, construct this building, discover this area) or ongoing work orders (operate a
+selected production activity), rather than permanently assigning them to individual machines.
+• Player selects a task and assigns an available Delver.
+• The Delver works until the task completes, a critical need interrupts, or the Delver becomes unavailable.
+• When a critical need is satisfied, the Delver resumes the previous task automatically if it remains valid.
+• Completed tasks award XP and trigger resource transactions.
+• Players may queue tasks in sequence; avoid micromanaging every action.
+
+C2. Critical needs
+Need
+
+Automatic response
+
+Hunger
+
+Consume an available meal from central colony inventory.
+
+Rest
+
+Use available sleeping quarters and recover energy.
+
+Hygiene
+
+Use available washing/hygiene facilities.
+
+Toilet
+
+Use an available toilet facility.
+
+Health
+
+Seek recovery or medical treatment when required.
+
+Needs interrupt work only when necessary. If food or a facility is unavailable, show a clear character status and warning.
+Happiness/morale can be added later; it is not required as a core survival need in the first version.
+
+D. Central inventory and resource economy
+D1. Ledger and rates
+All resources belong to the colony and are tracked in a central ledger. Buildings and completed character tasks add to or consume from
+inventory automatically. There are no personal inventories, hauling jobs, physical stockpiles or player-managed transport routes.
+Where relevant, each resource exposes current quantity, storage capacity, production per tick, consumption per tick and net change per
+tick. Net rate = production − consumption.
+Example: water production 12 L/tick and consumption 15 L/tick gives −3 L/tick. With 850 L stored, estimated depletion is 850 ÷ 3 ≈ 283
+ticks, assuming rates remain constant.
+Water producer / consumer
+
+Rate
+
+Water extractor A
+
++8 L/tick
+
+Water extractor B
+
++4 L/tick
+
+Hydroponic farm
+
+−7 L/tick
+
+Oxygen generator
+
+−5 L/tick
+
+Drinking water
+
+−3 L/tick
+
+Total production
+
++12 L/tick
+
+Total consumption
+
+−15 L/tick
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+5
+
+Water producer / consumer
+
+Rate
+
+Net change
+
+−3 L/tick
+
+Geography matters: a water extractor must be associated with a discovered water vein. It adds water to the ledger; an operating
+hydroponic farm consumes water automatically. No pipes or physical distribution network are required.
+
+D2. Storage and status
+• Storage buildings increase central capacity for relevant resource categories; players do not assign items to individual containers.
+• Some resources have dedicated capacity (water tanks, oxygen tanks, food storage); bulk materials may use general warehouse
+capacity.
+• When capacity is reached, production pauses by default rather than silently wasting resources. A visible overflow policy may be added
+later.
+• Optional reserve thresholds can protect essential stocks, e.g. 200 water or 50 metal.
+Status
+
+Meaning
+
+Stable
+
+Supply meets or exceeds consumption and reserves are healthy.
+
+Declining
+
+Consumption exceeds production; reserves are falling.
+
+Critical
+
+Reserves are below a safety threshold or estimated depletion time is short.
+
+Full
+
+Storage capacity reached; additional production may pause.
+
+The resource screen should show which buildings produce and consume each resource, helping players diagnose deficits without
+opening every building.
+
+E. Resource catalogue
+The catalogue is broad enough for satisfying progression but restrained enough for mobile. Some entries are proposed additions and may
+be removed during balancing; avoid near-identical materials without a distinct gameplay purpose.
+
+E1. Raw geological materials
+Resource
+
+Purpose / source
+
+Stone
+
+Basic construction material; common deposits.
+
+Iron Ore
+
+Raw ore refined into iron/metal.
+
+Copper Ore
+
+Refined into copper; wiring and electronics.
+
+Coal
+
+Early generator fuel and high-temperature processing.
+
+Sulphur
+
+Specialist chemical input for industrial/agricultural recipes.
+
+Limestone
+
+Cement, treatment media or construction recipes.
+
+Quartz
+
+Silica-rich mineral used for glass.
+
+Rare Mineral
+
+Generic deep-region/research-gated deposit; split only if needed.
+
+E2. Processed construction and industrial materials
+Resource
+
+Purpose / source
+
+Stone Blocks
+
+Processed stone for stronger structures.
+
+Metal Ingots
+
+Refined iron or copper; base metal stock.
+
+Steel
+
+Stronger alloy for industrial/advanced buildings.
+
+Glass
+
+Quartz/silica and heat; research, lighting and advanced structures.
+
+Cement / Concrete
+
+Limestone and stone construction material.
+
+Mechanical Components
+
+Gears, bearings and metal assemblies.
+
+Electrical Components
+
+Conductive components made from copper and processed materials.
+
+Circuit Boards
+
+Electrical components, glass and processed inputs.
+
+Advanced Components
+
+High-tier fabricated parts for endgame machinery.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+6
+
+E3. Life-support resources
+Resource
+
+Purpose / source
+
+Oxygen
+
+Colony-wide breathable reserve; generated and consumed per tick.
+
+Water
+
+Drinking, farming, oxygen production and processing.
+
+Electricity
+
+Colony-wide generation, consumption and battery storage.
+
+Hydrogen
+
+Electrolysis by-product; stored or used as fuel.
+
+Fuel
+
+Generic processed fuel for generators and selected industrial machines.
+
+Filter Cartridges
+
+Consumable input for atmospheric or water filtration.
+
+E4. Agricultural and organic resources
+Resource
+
+Purpose / source
+
+Seeds
+
+Consumed/retained by crop production; unlocks varieties.
+
+Mushrooms
+
+Early underground crop and food ingredient.
+
+Vegetables
+
+Crop output for meals and animal feed.
+
+Fibre / Plant Matter
+
+Compost, basic materials and recipes.
+
+Fertiliser
+
+Improves or enables selected crop production.
+
+Compost
+
+Processed organic waste used as fertiliser input.
+
+Organic Waste
+
+Produced by food consumption and biological processes.
+
+Protein
+
+Animal husbandry or later alternative-protein systems.
+
+E5. Food and meals
+Resource
+
+Purpose / source
+
+Emergency Rations
+
+Shelf-stable food; simple ingredients and low preparation.
+
+Raw Mushrooms
+
+Harvested food ingredient.
+
+Raw Vegetables
+
+Harvested food ingredient.
+
+Cooked Mushrooms
+
+Basic prepared meal.
+
+Vegetable Stew
+
+Vegetables, mushrooms and water.
+
+Protein Meal
+
+Protein and vegetables.
+
+Nutrient-rich Meal
+
+Advanced meal with multiple processed ingredients.
+
+Premium Colony Meal
+
+High-tier meal with strongest nutrition or morale benefit.
+
+E6. Animal products
+Resource
+
+Purpose / source
+
+Animal Feed
+
+Prepared feed from crops or plant matter.
+
+Eggs
+
+Renewable animal product for cooking.
+
+Milk
+
+Cooking or processing ingredient.
+
+Meat / Protein
+
+Animal product for advanced recipes.
+
+Hide / Fibre
+
+Optional by-product for clothing, insulation or trade.
+
+E7. Medical supplies
+Resource
+
+Purpose / source
+
+Bandages
+
+Basic injury treatment supply.
+
+Basic Medicine
+
+General medical consumable for common illnesses/recovery.
+
+Antibiotics
+
+Advanced infection/disease treatment.
+
+Medical Components
+
+Inputs for advanced medical equipment.
+
+Recovery Treatment
+
+Higher-tier consumable for serious conditions or faster recovery.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+7
+
+E8. Trade and rare discoveries
+Resource
+
+Purpose / source
+
+Scrap Metal
+
+Recovered from wreckage, discarded machinery or recycling.
+
+Ancient Components
+
+Rare exploration finds for research or trade.
+
+Rare Crystals
+
+Advanced technology and surface trade.
+
+Research Samples
+
+Discovery items required for selected research.
+
+Surface Credits / Trade Value
+
+Abstract value used to compare offers; currency or trade valuation.
+
+F. Buildings and machines
+Stages are indicative: Stage 1 starting shelter; Stage 2 basic infrastructure; Stage 3 industrial development; Stage 4 advanced
+technology; Stage 5 surface-level/endgame technology. Exact research and skill requirements belong in a detailed building database.
+
+F1. Oxygen and atmosphere
+Building
+
+Stage
+
+Function
+
+Basic Oxygen Generator
+
+1
+
+Consumes water and electricity; produces a small oxygen supply.
+
+Oxygen Storage Tank
+
+1
+
+Increases colony oxygen capacity.
+
+Emergency Oxygen Reserve
+
+1
+
+Limited emergency reserve buffer.
+
+Air Quality Monitor
+
+1
+
+Displays production, consumption and reserve forecasts.
+
+Electrolysis Plant
+
+2
+
+Splits water into oxygen and hydrogen; requires electricity.
+
+Atmospheric Processor
+
+3
+
+Processes underground gas/material inputs using filters.
+
+Oxygen Compressor
+
+3
+
+Improves oxygen storage density/capacity.
+
+Oxygen Recycling Unit
+
+4
+
+Recovers oxygen from colony waste streams.
+
+Advanced Oxygen Reactor
+
+4
+
+High-output efficient oxygen generation.
+
+Advanced Life-support Network
+
+5
+
+Colony-wide efficiency or resilience upgrade.
+
+F2. Water collection and treatment
+Building
+
+Stage
+
+Function
+
+Basic Water Extractor
+
+1
+
+Built on discovered water vein; produces water per tick.
+
+Water Storage Tank
+
+1
+
+Increases water capacity.
+
+Water Purifier
+
+1
+
+Makes collected water suitable for colony use.
+
+Industrial Water Pump
+
+2
+
+Higher extraction from suitable deposits.
+
+Water Filtration Plant
+
+3
+
+Processes contaminated water using filter cartridges.
+
+Water Recycling Plant
+
+4
+
+Recovers water from wastewater.
+
+Advanced Water Processor
+
+5
+
+High-efficiency treatment and recycling.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+8
+
+F3. Food and cooking
+Building
+
+Stage
+
+Function
+
+Basic Cooking Grill
+
+1
+
+Produces emergency rations and simple cooked meals.
+
+Food Storage
+
+1
+
+Increases ingredient capacity.
+
+Ration Storage
+
+1
+
+Increases prepared meal capacity.
+
+Electric Cooking Station
+
+2
+
+More recipes and improved preparation.
+
+Refrigerator
+
+2
+
+Reduces food spoilage or extends shelf life.
+
+Food Processing Table
+
+2
+
+Processes raw ingredients into cooking inputs.
+
+Advanced Food Processor
+
+3
+
+Complex meals and batch recipes.
+
+Industrial Kitchen
+
+3
+
+Higher-volume meal production.
+
+Nutrient Extractor
+
+3
+
+Concentrated nutrients from organic inputs.
+
+Food Preservation Unit
+
+4
+
+Extends prepared meal shelf life.
+
+Automated Food Distributor
+
+4
+
+Improves meal access; no physical hauling simulation.
+
+Molecular Food Synthesizer
+
+5
+
+Produces premium meals from advanced ingredients.
+
+Building
+
+Stage
+
+Function
+
+Basic Grow Bed
+
+1
+
+Grows mushrooms or vegetables.
+
+Mushroom Farm
+
+1
+
+Reliable early food in underground conditions.
+
+Hydroponic Farm
+
+2
+
+Uses water and electricity to grow crops.
+
+Composting Station
+
+2
+
+Converts organic waste into compost.
+
+Fertiliser Processor
+
+3
+
+Produces fertiliser from compost and other inputs.
+
+Protein Farm
+
+3
+
+Alternative protein, e.g. insect or microbial protein.
+
+Vertical Farm
+
+4
+
+High-density crop production.
+
+Genetic Crop Laboratory
+
+5
+
+Develops improved crop varieties or yields.
+
+Building
+
+Stage
+
+Function
+
+Basic Generator
+
+1
+
+Produces electricity using coal or another early fuel.
+
+Small Battery
+
+1
+
+Stores excess electricity.
+
+Improved Generator
+
+2
+
+Higher output or improved fuel efficiency.
+
+Geothermal Generator
+
+3
+
+Requires geothermal site; continuous electricity.
+
+Hydrogen Generator
+
+3
+
+Consumes hydrogen to produce electricity.
+
+Fuel Refinery
+
+3
+
+Processes fuel inputs for generators.
+
+Advanced Battery Bank
+
+4
+
+Increases electricity storage.
+
+Industrial Power Plant
+
+4
+
+Large-scale electricity generation.
+
+Fusion Reactor
+
+5
+
+Endgame high-output power source.
+
+F4. Agriculture
+
+F5. Power and electricity
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+9
+
+F6. Mining and exploration infrastructure
+Building
+
+Stage
+
+Function
+
+Manual Mining Station
+
+1
+
+Enables character-led extraction tasks.
+
+Basic Mining Drill
+
+1
+
+Extracts common resources from suitable deposit.
+
+Geological Scanner
+
+2
+
+Identifies nearby deposits and geological features.
+
+Advanced Mining Drill
+
+2
+
+Extracts deeper or harder deposits.
+
+Resource Analyzer
+
+3
+
+Identifies unknown materials and research samples.
+
+Industrial Excavator
+
+3
+
+High-volume extraction from large deposits.
+
+Deep Core Drill
+
+4
+
+Accesses rare deep-region resources.
+
+Automated Mining Rig
+
+5
+
+High-output extraction with reduced Delver attention.
+
+Exploration Equipment Workshop
+
+2
+
+Produces tools and expedition supplies.
+
+Expedition Preparation Room
+
+3
+
+Prepares Delvers for longer or more dangerous exploration.
+
+F7. Engineering and manufacturing
+Building
+
+Stage
+
+Function
+
+Basic Workbench
+
+1
+
+Simple tools and basic components.
+
+Smelting Furnace
+
+1
+
+Converts ore into metal ingots.
+
+Metal Workshop
+
+2
+
+Metal plates and simple components.
+
+Mechanical Workshop
+
+2
+
+Gears and mechanical components.
+
+Electronics Bench
+
+3
+
+Electrical components and basic circuit boards.
+
+Advanced Fabricator
+
+4
+
+Manufactures advanced components.
+
+Industrial Assembly Line
+
+4
+
+Mass-produces selected components.
+
+Nanofabricator
+
+5
+
+Produces endgame advanced materials.
+
+Building
+
+Stage
+
+Function
+
+Basic Research Desk
+
+1
+
+Researcher generates Research Points over time.
+
+Advanced Research Station
+
+2
+
+Improves research throughput.
+
+Scientific Research Laboratory
+
+4
+
+Advanced research projects and specialist technologies.
+
+F8. Research
+
+F9. Housing, comfort and hygiene
+Building
+
+Stage
+
+Function
+
+Basic Sleeping Quarters
+
+1
+
+Beds and rest recovery.
+
+Hygiene Station
+
+1
+
+Basic washing facilities.
+
+Toilet Facility
+
+1
+
+Satisfies toilet need.
+
+Improved Dormitory
+
+2
+
+More comfortable shared accommodation.
+
+Dining Hall
+
+2
+
+Improves communal meal access or comfort.
+
+Recreation Room
+
+2
+
+Optional morale improvement.
+
+Private Bedroom
+
+3
+
+Improves comfort and morale.
+
+Advanced Bathroom
+
+3
+
+Improved hygiene capacity/comfort.
+
+Entertainment Centre
+
+4
+
+Higher-tier morale and comfort.
+
+Colony Management Office
+
+4
+
+Colony-wide organisational bonus or management interface.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+10
+
+F10. Medical
+Building
+
+Stage
+
+Function
+
+First Aid Station
+
+1
+
+Treats minor injuries.
+
+Medical Bed
+
+2
+
+Recovery and treatment.
+
+Medical Laboratory
+
+3
+
+Produces medicines and medical supplies.
+
+Advanced Medical Centre
+
+4
+
+Treats serious conditions and improves recovery.
+
+Genetic Treatment Facility
+
+5
+
+Endgame biological treatments or health upgrades.
+
+Building
+
+Stage
+
+Function
+
+Basic Storage Container
+
+1
+
+Increases central bulk-material capacity.
+
+Material Warehouse
+
+2
+
+Large increase to central material capacity.
+
+Refrigerated Storage
+
+2
+
+Increases food capacity and reduces spoilage.
+
+Waste Bin
+
+1
+
+Tracks general waste output.
+
+Recycling Workshop
+
+3
+
+Converts scrap into useful materials.
+
+Wastewater Treatment
+
+3
+
+Processes wastewater for reuse.
+
+Industrial Waste Processor
+
+4
+
+Handles industrial by-products.
+
+Advanced Recycling Plant
+
+5
+
+Recovers valuable materials from complex waste.
+
+F11. Storage and recycling
+
+F12. Lift, communications and trade
+Building
+
+Stage
+
+Function
+
+Colony Lift
+
+1
+
+Receives new Delvers, surface supplies and trade shipments.
+
+Trade Terminal
+
+1
+
+Displays surface requests and exchanges resources.
+
+Surface Communication Station
+
+2
+
+Unlocks more trade contacts and requests.
+
+Advanced Surface Link
+
+5
+
+High-value trade, rare technology and endgame narrative events.
+
+G. Research and blueprint progression
+Research is separate from character XP. Researchers generate Research Points (RP) by completing work at a research facility. Research
+skill and aptitude affect research work rate and XP earned; RP is spent on technologies.
+Facility
+
+Stage
+
+Illustrative output
+
+Purpose
+
+Basic Research Desk
+
+1
+
+1 RP/min
+
+Early research and essential blueprints.
+
+Advanced Research Station
+
+2
+
+3 RP/min
+
+Improved research throughput.
+
+Scientific Research Laboratory
+
+4
+
+8 RP/min
+
+Advanced projects and specialist technologies.
+
+Rates are placeholders. Research output should be modified by Research skill work speed; the interface must state whether facility rate is
+before or after character modifiers.
+
+G1. Research branches
+Branch
+
+Example unlocks
+
+Life Support
+
+Electrolysis, filtration, oxygen recycling, improved oxygen storage and advanced oxygen generation.
+
+Food Science
+
+New recipes, food preservation, advanced cooking equipment and nutrient processing.
+
+Agriculture
+
+Hydroponics, fertiliser processing, protein farming, vertical farming and improved crops.
+
+Energy
+
+Improved generators, batteries, geothermal power, hydrogen power and fusion.
+
+Mining & Materials
+
+Geological scanning, advanced drills, deep core extraction and rare mineral processing.
+
+Engineering
+
+Mechanical components, electronics, circuit boards, fabrication and automation.
+
+Medicine & Biology
+
+Improved treatments, medical production, animal husbandry and biological processing.
+
+Exploration & Trade
+
+New map regions, expedition equipment, communication upgrades and surface trade.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+11
+
+G2. Blueprint rules
+• Research unlocks a blueprint or recipe; it does not automatically construct the building.
+• Construction proficiency determines construction efficiency and may gate advanced structures.
+• Operating proficiency determines access to specialist production or machine-task efficiency.
+• Recipes may have research prerequisites and minimum Cooking level: research teaches the recipe; skill determines whether the cook
+can produce it.
+• Some technologies may require a discovered resource, research sample or geological feature in addition to RP.
+• Essential survival technologies should be available early; optional branches allow specialisation.
+
+G3. Example chains
+Advanced meal: Food Science research unlocks recipe and food-processor blueprint → gather ore/components → Builder
+constructs/upgrades facility → sufficiently skilled Cook produces recipe → ingredients are deducted and meal enters central inventory.
+Advanced oxygen reactor: research unlocks technology → mining/exploration reveal rare minerals → engineering makes components
+→ Builder constructs reactor → Machinery-skilled Delver operates/maintains it → oxygen production enters colony rate ledger.
+
+H. Production chains and example recipes
+Buildings list available recipes, input/output quantities, work duration, skill requirement and ongoing utility demand. Prevent resources
+being double-spent if a task is interrupted.
+
+H1. Raw-to-processed materials
+Chain
+
+Inputs
+
+Output
+
+Building
+
+Iron refining
+
+Iron Ore + fuel
+
+Metal Ingots
+
+Smelting Furnace
+
+Copper refining
+
+Copper Ore + fuel
+
+Copper Ingots
+
+Smelting Furnace
+
+Steel production
+
+Metal Ingots + coal/fuel
+
+Steel
+
+Advanced Smelting / Metal
+Workshop
+
+Glass production
+
+Quartz + fuel
+
+Glass
+
+Smelting Furnace / Glass Kiln
+
+Concrete production
+
+Limestone + Stone
+
+Cement / Concrete
+
+Material Processor
+
+Mechanical parts
+
+Metal Ingots
+
+Mechanical Components
+
+Mechanical Workshop
+
+Electrical parts
+
+Copper Ingots + processed materials
+
+Electrical Components
+
+Electronics Bench
+
+Circuit boards
+
+Electrical Components + Glass + rare input
+
+Circuit Boards
+
+Electronics Bench
+
+Advanced parts
+
+Steel + Circuit Boards + Mechanical Components
+
+Advanced Components
+
+Advanced Fabricator
+
+H2. Food recipes
+Recipe
+
+Inputs
+
+Output
+
+Building / skill
+
+Emergency Rations
+
+Basic organic matter
+
+Emergency Rations
+
+Basic Grill / Cooking 1
+
+Cooked Mushrooms
+
+Mushrooms
+
+Cooked Mushrooms
+
+Basic Grill / Cooking 1
+
+Vegetable Stew
+
+Vegetables + Mushrooms + Water
+
+Vegetable Stew
+
+Electric Station / Cooking 10
+
+Protein Meal
+
+Protein + Vegetables
+
+Protein Meal
+
+Electric Station / Cooking 20
+
+Nutrient-rich Meal
+
+Protein + Vegetables + advanced ingredients
+
+Nutrient-rich Meal
+
+Food Processor / Cooking 30
+
+Premium Colony Meal
+
+Multiple advanced ingredients
+
+Premium Colony Meal
+
+Food Processor / Cooking 40
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+12
+
+H3. Utility chains
+System
+
+Inputs
+
+Output / effect
+
+Basic oxygen generation
+
+Water + Electricity
+
+Oxygen added to colony reserve.
+
+Electrolysis
+
+Water + Electricity
+
+Oxygen and Hydrogen; tune output ratio.
+
+Hydrogen power
+
+Hydrogen
+
+Electricity generated; hydrogen reserve consumed.
+
+Hydroponics
+
+Water + Electricity + Seeds/inputs
+
+Vegetables or other crops added to inventory.
+
+Composting
+
+Organic Waste
+
+Compost added to inventory.
+
+Fertiliser production
+
+Compost + selected minerals
+
+Fertiliser added to inventory.
+
+Water recycling
+
+Wastewater + Electricity
+
+Recovered water added to colony reserve.
+
+Recycling
+
+Scrap Metal + Electricity
+
+Recovered metal or components.
+
+Recipe quantities and production durations remain balancing placeholders; test against tick duration, population, storage limits and
+expected game length.
+
+I. Progression stages
+Stage
+
+Colony objective
+
+Typical unlocks
+
+1 — Emergency Shelter
+
+Establish minimum viable survival.
+
+Basic oxygen generator, water extractor/storage, cooking grill, food storage, grow
+bed, generator, battery, basic mining, workbench, smelting furnace, research desk,
+sleeping quarters, hygiene/toilet, first aid, storage, lift and trade terminal.
+
+2 — Basic Infrastructure
+
+Make food, water and power dependable; begin
+processing materials.
+
+Hydroponics, improved power, advanced research, electric cooking, refrigerator,
+water pump, geological scanner, metal/mechanical workshop, improved dormitory
+and communications.
+
+3 — Industrial Development
+
+Create component production and recycling;
+access deeper deposits.
+
+Industrial excavator, resource analyzer, electronics bench, advanced food
+processing, fertiliser, protein farm, geothermal/hydrogen power, medical lab,
+recycling and wastewater treatment.
+
+4 — Advanced Technology
+
+Improve efficiency, resilience and large-scale
+production.
+
+Advanced oxygen systems, advanced batteries, industrial power, advanced
+fabrication, vertical farming, advanced medical centre, automated
+storage/distribution and specialist labs.
+
+5 — Surface Technology
+
+Reach technological independence and pursue
+endgame exploration/trade.
+
+Fusion, nanofabrication, advanced life support, genetic crop lab, deep
+core/automated mining, advanced surface link and premium food synthesis.
+
+Stages are guidance, not rigid linear lockstep. Essential survival technologies should be available early; optional branches allow different
+colony strategies.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+13
+
+J. Story and narrative framework
+Story status: The central twist comes from the user's premise. Names, organisation labels, note wording, chapter labels and clue
+placement are proposals and remain provisional.
+
+J1. Core premise
+The game opens already underground in a small excavated room. It is mostly bare, surrounded by exposed rock, and its only visible
+entrance is a closed elevator. A man or woman narrates through a speech bubble across the centre of the screen. This narrator is the first
+playable character: a Miner.
+The Miner wakes inside the elevator. When the doors open, the player sees the bare cabin and underground rock chamber. The character
+has amnesia: they do not know their name, how they arrived or anything about their previous life. Despite this, they instinctively know how
+to mine and carry out practical tasks.
+A note beside the character explains that a team on the surface sent them underground. According to the note, a catastrophe has left only
+a small number of people alive above ground. The Miner’s job is to gather resources no longer available on the surface and establish a
+colony. More survivors/Delvers arrive periodically through the elevator. Future notes, events, technology and supplies also arrive through
+it.
+The elevator is controlled remotely from the surface. It will only close and travel upwards when its system knows it is empty, so the player
+cannot simply escape. The surface sometimes sends trade requests.
+
+J2. The hidden truth
+The apparent catastrophe is a lie. The surface is normal and functioning. Wealthy and powerful people have kidnapped people with useful
+skills, drugged them and wiped or suppressed their memories. They force these people to mine, manufacture and build underground
+without pay, using their labour and the colony’s resources to make the elites wealthier.
+The player believes they are building an underground refuge to help humanity survive, but they are actually building the infrastructure of
+their own exploitation.
+
+J3. Opening sequence — proposed staging
+• Black screen: faint mechanical sounds, an elevator motor and a rattle.
+• Elevator opens: the Miner wakes in a bare cabin; a small underground room and rough rock are visible outside.
+• First reaction: speech bubble — “Hello? Is anybody there? …Where am I?”
+• Memory gap: the Miner cannot remember their name or arrival, but practical skills feel instinctive.
+• The note: the player finds the deployment message beside them.
+• First task: the tutorial guides the player to inspect the room, gather a basic resource and begin making the space habitable.
+The Miner’s speech bubbles can provide opening narration and tutorial prompts. Keep the first sequence focused: explain the immediate
+situation and first survival task without revealing the full mystery.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+14
+
+J4. Example first note — provisional text
+SURFACE AUTHORITY
+CONTINUITY PROGRAMME — PERSONNEL DEPLOYMENT NOTICE
+Deployment confirmed.
+You have been selected to assist with the establishment of an underground settlement. Following the catastrophe, the remaining
+population is operating from secured surface facilities. Many essential resources are no longer accessible or available above ground.
+Your practical abilities have been assessed as suitable for this assignment. Your first responsibility is to secure the immediate area,
+identify accessible resources, and establish the foundations of a stable settlement. Additional personnel, equipment, and instructions
+will be delivered as required.
+Some temporary memory disruption may occur following deployment. This is expected. Your training and working abilities should
+remain intact. Follow the instructions provided through the elevator system.
+Do not attempt to override or interfere with elevator controls. The system is remotely managed to maintain personnel safety and
+operational continuity.
+Your work is essential. Humanity is depending on you.
+
+“Surface Authority” and “Continuity Programme” are placeholders. The note is deliberately vague about the catastrophe and memory procedure; later
+discoveries can challenge its claims.
+
+J5. First Miner identity
+The first playable character is a Miner. A working name suggested during story development is Elias Venn, but this has not been
+approved. The character may remain unnamed at the beginning and discover their name later. The essential concept is a capable but
+confused worker who has no conscious memories but retains useful instincts and abilities.
+
+J6. New Delvers and candidate selection
+More survivors/Delvers arrive periodically through the lift. Proposed recruitment: the surface sends a message offering three randomly
+generated candidates; the player chooses one and that person is delivered by the elevator. This avoids having three people physically
+arrive when only one can be kept.
+• Candidate cards can show name, archetype, key skills and aptitudes.
+• Each candidate has a different skill profile, supporting colony strategy and progression.
+• Arrival messages can introduce personality details or hints about the recruit’s past.
+• Some recruits may experience memory fragments, recognise procedures or question the official story.
+
+J7. Elevator as a narrative system
+The lift is more than a transport building. It is the colony’s only visible connection to the surface and the main channel through which the
+outside world controls events. It delivers Delvers, supplies, notes, research, technology and trade requests. It also enforces the player’s
+isolation.
+The elevator can evolve visually: plain metal door at first; later a delivery indicator, message display, personnel manifest, trade interface
+and finally an exposed or unlockable control system.
+The remote system only allows the lift to close and travel upwards when it is empty. The player cannot escape through ordinary use.
+Endgame technology must defeat the remote lock and give the colony control. The exact return journey after the first surface expedition
+remains open.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+15
+
+J8. Five-stage narrative progression
+Stage
+
+Colony experience
+
+Story development
+
+1. The Awakening
+
+Establish the first room, gather resources and keep the
+first Miner alive.
+
+The Miner wakes with no memory, finds the note and receives instructions. The
+first additional Delver arrives.
+
+2. The Mission
+
+Build basic infrastructure and expand the workforce.
+
+Surface communications become routine. Trade and production requests feel like
+part of a survival effort.
+
+3. The Questions
+
+Develop industry, research, medicine and advanced
+systems.
+
+Memory fragments and discoveries raise questions. Some Delvers recognise
+procedures, places or details.
+
+4. The Deception
+
+Produce specialised materials and meet more
+demanding requests.
+
+Messages become inconsistent. Records and research suggest the catastrophe
+story is false and elevator restrictions are intentional.
+
+5. The Truth
+
+Complete advanced components needed to modify the
+elevator.
+
+The player builds an override, defeats the remote lock and sends a Delver to the
+surface.
+
+J9. Foreshadowing and clues
+• A recruit remembers a hospital corridor, family member, laboratory or previous job but cannot place the memory.
+• Medical supplies or research records reveal evidence of sedation or memory treatment.
+• Surface requests become unusually specific, especially for rare minerals and advanced manufactured components.
+• The surface repeatedly insists that extraction is impossible or unsafe without a convincing explanation.
+• The surface appears to value production targets more than the health or survival of the workers.
+• Official messages use reassuring phrases that begin to sound scripted or manipulative.
+Avoid revealing the truth too early. Each clue should be explainable on its own; the pattern becomes clear only when the player connects
+them.
+
+J10. Endgame technology and reveal
+The player eventually researches and constructs a specialised elevator control device, provisionally called the Elevator Override Control
+Module. The premise specifies a specialised circuit board and rare resources, assembled by a Builder or Mechanic. The earlier proposal
+adds advanced electronics and specialised mechanical/electrical components.
+The module must defeat the remote lock and give the colony control over the lift. A Delver is sent to the surface expecting a devastated
+world or protected survivor facility. Instead, they discover an ordinary functioning world: streets, buildings, businesses and daily life are
+still there. The catastrophe story was fabricated to keep the workers compliant.
+
+J11. Possible reveal dialogue
+“There’s no apocalypse.”
+“The world is fine. People are walking around. The cities are still standing.”
+“We’ve been lied to.”
+“They didn’t send us down here to save humanity. They sent us down here because they knew we’d never ask to be
+paid.”
+
+J12. After the reveal — possible directions
+• Escape: organise a way for the Delvers to leave the underground facility.
+• Free the others: use the elevator to rescue or recruit other captive workers.
+• Expose the operation: gather records and evidence to reveal the people behind the scheme.
+• Build an independent colony: keep the underground settlement, but on the Delvers’ own terms.
+The first surface expedition can be the main story climax without ending the game. These options can become branching endings or
+post-revelation objectives; they do not all need to be implemented in the first release.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+16
+
+J13. Story supports gameplay
+System
+
+Narrative purpose
+
+Delver arrivals
+
+Surface supplies new workers and lets the player choose candidates. Skills support growth; memories provide clues.
+
+Trade requests
+
+Requests create production goals and resource pressure; escalating demands become evidence of exploitation.
+
+Research
+
+Technology advances the colony while revealing the truth about the elevator, memory loss and surface organisation.
+
+Medicine and health
+
+Medical systems uncover signs of sedation, memory suppression or unexplained procedures.
+
+Rare resources and manufacturing
+
+Industrial progression supplies components needed for the elevator override.
+
+Elevator interface
+
+Messages, deliveries, candidate selection, trade and eventually lift control share one recognisable feature.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+17
+
+K. Art direction and asset-production plan
+This section consolidates the separate artwork checklist. It is a production scope guide, not a final pixel specification. The game is
+mobile-first, 2D and side-on, with an underground colony built from reusable modular assets.
+
+K1. Overall art direction
+• Use a consistent 2D side-on presentation with clear silhouettes and strong readability at mobile screen sizes.
+• Build the environment from modular pieces so rooms, tunnels and colony expansions can be assembled without drawing every layout
+from scratch.
+• Keep gameplay objects visually distinct from background rock and decorative details.
+• Use consistent scale, perspective, lighting direction, palette, outline treatment and animation timing.
+• Design asset variants and overlays so machines communicate operating state without needing wholly separate illustrations.
+
+K2. Modular environment and terrain tiles
+• Rock/ground: common rock, hard rock, ore-bearing rock, soil/organic ground and special geological strata.
+• Walls: straight sections, left/right ends, inner/outer corners, junctions, damaged variants and material variants.
+• Floors: straight tiles, edges, corners, slopes/transitions and platform variants.
+• Ceilings: sections, edges, corners and rock-overhang transitions.
+• Openings: doorways, elevator opening, shafts, service access and machine cut-outs.
+• Autotile support: define adjacency rules so edges and corners join seamlessly.
+• Depth/geology: visual layers or region palettes distinguishing shallow, deep and special underground zones.
+
+K3. Delver character assets
+Twelve archetypes are defined: Miner, Builder, Farmer, Scientist, Mechanic, Cook, Medic, Survivor, Explorer, Rancher, Electrician and
+Botanist. These are starting identities, not job restrictions.
+• Create a reusable base character body and equipment/clothing layers where feasible.
+• Prepare front, back, left and right-facing views if directional movement requires them.
+• Create readable idle, walking, working and task-specific poses.
+• Prioritise mining, building, farming, research, machinery repair, cooking, medical treatment, animal care and exploration poses.
+• Create expression/portrait variants for dialogue, alerts and candidate selection.
+• Create status overlays/icons for hunger, rest, hygiene, toilet, health, injury and future conditions.
+• Prototype one complete Delver before producing all archetype variations.
+
+K4. Resource icons
+• Raw materials: stone, iron ore, copper ore, coal, sulphur, limestone, quartz and rare mineral.
+• Processed materials: stone blocks, metal ingots, steel, glass, cement/concrete, mechanical/electrical components, circuit boards and
+advanced components.
+• Life support: oxygen, water, electricity, hydrogen, fuel and filter cartridges.
+• Agriculture/organic: seeds, mushrooms, vegetables, fibre/plant matter, fertiliser, compost, organic waste and protein.
+• Food: emergency rations, raw ingredients and prepared meals.
+• Animal products: feed, eggs, milk, meat/protein and optional hide/fibre.
+• Medical: bandages, basic medicine, antibiotics, medical components and recovery treatment.
+• Trade/discoveries: scrap metal, ancient components, rare crystals, research samples and surface credits/trade value.
+
+K5. Geological features and exploration assets
+• Ore seams and extractable deposits with distinct silhouettes for common and rare resources.
+• Water veins and geothermal sites that clearly communicate placement requirements.
+• Optional discoveries such as geodes, crystals, geysers or unusual formations.
+• Unscanned, scanned and depleted/partially depleted visual states.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+18
+
+• Exploration reveal effects, scanner pulses, resource markers and map overlays.
+
+K6. Buildings and machines
+The full catalogue is in Part F. Group artwork into reusable families:
+• Oxygen/atmosphere: generators, tanks, monitors, electrolysis and advanced processors.
+• Water: extractors, tanks, purifiers, pumps, filtration and recycling.
+• Food/agriculture: grills, cooking stations, processors, grow beds, mushroom farms, hydroponics and vertical farms.
+• Power: generators, batteries, geothermal/hydrogen units, refineries, power plants and fusion.
+• Mining/exploration: mining stations, drills, scanners, analyzers, excavators and expedition facilities.
+• Engineering/research: workbenches, furnaces, workshops, electronics benches, fabricators, assembly lines and research stations.
+• Housing/hygiene/medical: sleeping quarters, hygiene stations, toilets, dormitories, medical beds and treatment facilities.
+• Storage/recycling/lift: containers, warehouses, waste systems, recycling plants, elevator, trade terminal and communications equipment.
+
+K7. Machine states and moving parts
+• Shared states: idle, active, paused/no inputs, blocked/full, damaged and upgraded where applicable.
+• Separate moving elements where useful: fans, belts, pistons, drill heads, indicator lights, screens and rotating parts.
+• Prefer modular overlays, animated parts or lighting changes over duplicating every machine for each state.
+• Ensure visual state matches the underlying simulation state and UI status.
+
+K8. Interior props and shared objects
+• Beds, chairs, tables, lockers, shelves and personal items.
+• Lighting fixtures, wall panels, cables, vents, decorative pipes, signs and control panels.
+• Food preparation props, medical props, research equipment and workshop tools.
+• Animal pens/enclosures and husbandry props if animal systems are included in the first release.
+
+K9. Visual effects
+• Smoke, steam, dust, sparks and small mechanical emissions.
+• Water effects, droplets, splashes and liquid-processing cues.
+• Heat shimmer, glow and warning effects for hot or hazardous machinery.
+• Scanner sweeps, resource reveal pulses and exploration effects.
+• Feedback effects for construction completion, mining, crafting and research.
+
+K10. UI icons, overlays and screens
+• Resource and building category icons with consistent visual language.
+• Skill and aptitude indicators, including non-colour labels for accessibility.
+• Task status, needs, warnings, production rates and resource trend indicators.
+• Map overlays for deposits, water veins, geothermal sites and explored/unexplored areas.
+• Elevator messages, candidate selection, trade requests and story-note presentation.
+• Building panels showing inputs, outputs, rates, capacity, operating state and skill requirements.
+
+K11. Recommended art production order
+Pass
+
+Deliverables
+
+1. Visual prototype
+
+One environment tile set, one Delver, one door/elevator element, three representative machines, five resource icons and basic
+smoke/steam.
+
+2. Core playable kit
+
+Complete modular terrain kit, first playable Delver set, essential Stage 1 buildings, core resource icons and basic UI icons.
+
+3. Expansion kit
+
+Remaining archetype variations, Stage 2–3 buildings, additional resources, geology variants, machine states and exploration FX.
+
+4. Advanced/endgame kit
+
+Stage 4–5 buildings, advanced resources, rare discoveries, elevator override visuals and story reveal assets.
+
+5. Polish and QA
+
+Animation cleanup, mobile readability, tile-seam checks, state consistency, icon legibility and performance optimisation.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+19
+
+K12. Art QA checklist
+• Tiles join without visible seams or inconsistent edge lighting.
+• Character silhouettes remain readable at intended mobile display size.
+• Icons are distinguishable at small sizes and consistent across panels.
+• Building footprints and interaction points match gameplay placement rules.
+• Machine animations communicate state without excessive visual noise.
+• Asset families share scale, palette, outline and lighting conventions.
+• Effects remain performant and do not obscure critical gameplay information.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+20
+
+L. Balancing and implementation notes
+• Use one authoritative inventory ledger for each resource. Building panels and the colony overview read from the same totals.
+• Track each building’s active state, inputs, outputs, rate, capacity contribution and current operating status.
+• Calculate supply and consumption from active buildings and active character needs. Show gross production, gross consumption and net
+change.
+• Define a consistent tick duration and rate unit before balancing recipes. Avoid mixing per-second, per-minute and per-tick values without
+conversion.
+• Use capacity rules consistently. When full, a producer should pause or follow a visible overflow policy.
+• Reserve resources for construction and queued recipes to avoid two systems spending the same stock simultaneously.
+• Use task completion events to award XP. Interrupted or cancelled tasks do not award completion XP.
+• Keep aptitude permanent and separate from current skill level. Store stable aptitude identifiers rather than colour names.
+• Store total XP as the source of truth and derive level from cumulative thresholds. If level is cached, keep it synchronised.
+• Every new skill added later must receive a starting level and aptitude for every archetype.
+• Do not add a separate skill for every machine category; the nine existing skills should cover the first version.
+• Do not simulate individual food items, water pipes, oxygen particles or material transport in the first mobile release.
+• Use clear warnings for shortages, critical needs, low storage, stopped production and insufficient inputs.
+
+L1. Resource equation
+For current amount A, total production P, total consumption C and capacity K:
+A(next) = clamp(A + P − C, 0, K)
+This simplified ledger rule must limit production by available inputs and prevent consumption below zero.
+
+For oxygen, water and electricity, display current reserve, capacity, production, consumption, net rate and estimated time to depletion
+when net rate is negative. For discrete items such as ingots or meals, show quantity and ongoing production/consumption rate where
+useful.
+
+M. Open design decisions
+These questions are intentionally retained rather than silently resolved. Use this as the decision register for the next design pass.
+Area
+
+Open question / decision
+
+Simulation/time
+
+Exact real-time tick duration; whether simulation pauses when menus are open; offline progression.
+
+Oxygen
+
+Stored resource with capacity, colony-wide meter, or both? Current concept supports stored reserve plus rate tracking.
+
+Electricity
+
+Storable resource with batteries/capacity, or generation/consumption with separate stored charge?
+
+Starting scenario
+
+Exact starting resources, buildings and pre-existing structures. Story proposes a small excavated room and closed elevator; exact
+layout is open.
+
+Recipes/balance
+
+Exact recipe quantities, production durations, power draw and resource yields.
+
+Food
+
+Whether food spoils over time and whether refrigeration is necessary in the first release.
+
+Needs
+
+Fixed-rate resource consumption or discrete events (e.g. one meal per hunger cycle)?
+
+Animals
+
+How animal care/products enter the first release; can be staged after basic crop farming.
+
+Archetype naming
+
+Whether Survivor is the preferred replacement name for Hauler.
+
+Trade
+
+Currency, item-for-item exchange or value-based offers? How are requests generated and can they be refused?
+
+Building upgrades
+
+In-place replacement, modules, or a mixture? Existing recommendation: direct upgrades for core machines, optional modules for
+customisation.
+
+Exploration risk
+
+How dangerous exploration, injuries, diseases and surface narrative events affect the colony without excessive micromanagement.
+
+World/map
+
+Map size, procedural generation, finite/renewable deposits, depth regions and reveal rules.
+
+Survival/failure
+
+Failure states, death/injury rules, colony loss conditions, recovery and difficulty settings.
+
+Tasking
+
+Task priorities, multi-task queues, reassignment, idle behaviour and conflict resolution.
+
+Save/offline
+
+Save system, autosave frequency, cloud/local save expectations and offline simulation.
+
+Story tone
+
+How much humour/lightness alongside mystery, suspense and dystopian reveal?
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+21
+
+Area
+
+Open question / decision
+
+First Miner
+
+Does the Miner discover a real name later, receive a temporary name, or remain unnamed? “Elias Venn” is only a suggestion.
+
+Memory loss
+
+How much each Delver remembers; do all have memory gaps or do some have fragments from the start?
+
+Surface organisation
+
+Final name and structure. “Surface Authority” and “Continuity Programme” are placeholders.
+
+Catastrophe lie
+
+What catastrophe story is told, how much detail is supplied, and is the fictional event ever named?
+
+Elevator control
+
+How does the lift detect an empty cabin, how does remote control work, and how does override defeat it? Could the surface disable it
+again?
+
+Surface expedition
+
+How does the first Delver reach the surface, can they return, and how does proof get back to the colony?
+
+Endgame scope
+
+Is surface discovery a final cinematic, new chapter or start of player-directed escape/liberation?
+
+Character personality
+
+Are personality, relationships, morale, traits and personal story events included in first release?
+
+Tutorial/objectives
+
+Exact tutorial, early objectives, quest/event structure and teaching flow.
+
+Art specification
+
+Final resolution, pixel-art or painted style, tile dimensions, character height, animation frames, palette and UI scale.
+
+N. Consolidated working decisions
+System
+
+Current working decision
+
+Character skills
+
+Nine: Mining, Construction, Farming, Research, Machinery, Cooking, Medicine, Animal Care, Exploration.
+
+Aptitudes
+
+Exceptional deep green; Talented light green; Average yellow; Untalented orange; Poor red.
+
+Aptitude multipliers
+
+1.50×, 1.25×, 1.00×, 0.75×, 0.50× XP respectively.
+
+Skill levels
+
+Starting 1–10; maximum 50; no decay.
+
+XP
+
+25 + (8 × current level) + (0.8 × current level²) to advance one level.
+
+Work speed
+
+1 + ((level − 1) × 0.03); level 1 = 100%, level 50 = 247%.
+
+Archetypes
+
+12 profiles retained; former Hauler renamed Survivor with Carrying column removed.
+
+Inventory
+
+Central colony ledger; no personal inventory or hauling.
+
+Production
+
+Automatic resource transactions and per-tick rates.
+
+Buildings
+
+Research blueprint, construction task and operating skill are distinct.
+
+Research
+
+Research Points generated by researchers and spent on blueprints/recipes.
+
+Needs
+
+Hunger, rest, hygiene, toilet and health; automatic interruption and resume.
+
+Map
+
+Underground exploration with location-dependent deposits and extraction sites.
+
+Narrative
+
+Surface-controlled elevator delivers Delvers and requests; the supposed catastrophe is eventually revealed as a lie.
+
+Endgame
+
+Build elevator override using advanced circuitry and rare resources; send a Delver to the surface.
+
+O. Recommended next production documents
+The original blueprint identifies three detailed follow-on databases as the next shared design foundation:
+• Building database: exact footprint, construction costs, research prerequisites, construction skill, inputs/outputs, power demand, storage
+capacity, production rates, operating skill and upgrades for every building.
+• Research tree: complete technologies, costs, prerequisites, branch structure, resource/sample gates and unlocks.
+• Production database: every recipe with input quantities, output quantities, duration, utility demand, skill requirement and resource
+source-to-use trace.
+Additional useful specifications: starting scenario/tutorial, world generation and exploration, elevator/event logic, save/offline rules, UI
+wireframes and a technical art bible.
+Recommended scope discipline: prototype the smallest complete colony loop first—one starting Miner, a small room, basic mining and
+construction, water/oxygen/power, food, a few machines, research, one or two additional Delvers and save/load. Expand the catalogue
+after this loop is playable and balanced.
+
+End of consolidated working document. This reference combines the uploaded Version 1.0 game design blueprint with the subsequent story concept and
+artwork checklist. Open decisions remain open by design.
+
+UNDERGROUND COLONY • COMPLETE GAME DESIGN DOCUMENT
+
+22
+
+UNDERGROUND COLONY
+Delver Recruitment & Time-System Update
+Working specification • Version 1.0
+
+Purpose
+This document records the decisions made about the colony’s time periods, work/rest transition, sleeping
+behaviour, Shift summaries and Delver recruitment. It is an addition to the main game design blueprint, not a
+replacement for it.
+
+1. Time terminology and duration
+Preferred terminology: Shift. A Shift is the repeating four-minute game-time period. It contains both the active
+work period and the rest period; rest is included within the four-minute total, not added afterwards.
+Setting
+
+Decision
+
+Normal speed
+
+1× — one Shift lasts 4 real-time minutes.
+
+Fast speed
+
+2× — one Shift lasts 2 real-time minutes.
+
+Very fast speed
+
+4× — one Shift lasts 1 real-time minute.
+
+Shift end
+
+The game returns to 1× before showing the full-screen Shift Summary.
+
+Next Shift
+
+When the player starts the next Shift, the game may restore the speed that was active before
+the previous Shift ended.
+
+The four-minute Shift is the colony’s calendar unit. It can be used for summaries, scheduled events, surface
+communications and recruitment milestones. A conventional natural day/night cycle is not required by this
+system.
+
+2. Shift-end and rest-period behaviour
+When the rest period begins, the following sequence applies:
+1. Work stops immediately. Delvers stop their current production and work tasks.
+2. Delvers go to sleep. Each heads to the closest available bed and sleeps there.
+3. Needs are suppressed during sleep. Food, toilet, comfort and other personal-need triggers do not interrupt
+a sleeping Delver.
+4. Needs are checked at the next Shift start. Thresholds crossed during sleep are retained as pending needs
+and handled before ordinary work resumes.
+
+Pending-need priority and examples
+When a new Shift begins, pending needs are handled in the order required by the character’s triggered needs.
+The specified example establishes this sequence: if the toilet trigger and then the hunger trigger were reached
+during sleep, the Delver goes to the toilet first and then eats immediately afterwards, before returning to normal
+duties.
+Needs are deferred, not discarded. A character does not lose a need simply because it crossed its threshold
+while asleep.
+
+3. Shift Summary
+At the end of every Shift, after Delvers have stopped working and entered the rest transition:
+• Game speed returns to 1×.
+• A full-screen Shift Summary appears.
+
+UNDERGROUND COLONY • DELVER & TIME-SYSTEM UPDATE
+
+Page 1
+
+• The summary gives the player a review of colony activity and condition.
+
+Suggested summary content (presentation details remain open)
+• Resources produced and consumed.
+• Food, water, oxygen and power status.
+• Delver condition and outstanding needs.
+• Buildings or machines that stopped, failed or need attention.
+• Important events, surface messages or requests.
+• Recruitment availability, when applicable.
+Exact metrics, layout and whether the player must press a Continue/Start Shift control remain to be specified.
+
+4. Delver recruitment schedule
+Recruitment opportunity: every fifth Shift completion. The first recurring recruitment opportunity occurs after
+Shift 5, at the transition into Shift 6 (the start of the sixth Shift).
+At each recruitment opportunity:
+• The Shift Summary also offers access to a new Delver recruitment screen.
+• Three randomly generated Delvers are presented.
+• The player may choose one to bring into the colony, or decline recruitment.
+• The choice is available only during that specific fifth-Shift summary.
+• If declined, the opportunity expires. Those candidates cannot be saved or recruited later.
+• The colony continues with its existing Delvers if no candidate is selected.
+• The next opportunity appears after another five Shifts have been completed.
+A new recruit is not left waiting outside the elevator for a later decision. Each offer is a one-time choice tied to its
+specific Shift Summary.
+
+Arrival condition
+When selected, the new Delver arrives outside the elevator at the start of the new Shift. Their personal status
+bars are full on arrival, including food and toilet, and they begin in a ready-to-work condition.
+
+5. Starting Delver selection
+At the beginning of a new game, before Shift 1 starts:
+• Three starting Delver options are generated and shown.
+• The player chooses one of the three.
+• This is mandatory: one must be picked and the starting offer cannot be declined.
+• The chosen Delver is the first playable character and the game proceeds into Shift 1.
+This starting selection is separate from recurring recruitment. The starting choice is mandatory; later fifth-Shift
+recruitment choices are optional and expire if declined.
+
+6. Technical timing notes
+The exact simulation update interval has not been decided. A 0.25-second simulation step was discussed, but
+every system does not need to update at that frequency. The implementation should be profiled on target mobile
+devices before fixing the interval.
+System
+
+Current proposal / status
+
+Movement and animation
+
+Update smoothly as needed for rendering; do not tie animation quality to slower colony
+calculations.
+
+Core simulation logic
+
+Variable interval; test approximately 0.1–0.25 real seconds and profile performance.
+
+UNDERGROUND COLONY • DELVER & TIME-SYSTEM UPDATE
+
+Page 2
+
+System
+
+Current proposal / status
+
+Resource production /
+consumption
+
+Use game-time rates; suggested check interval: every 1 game second.
+
+Needs
+
+Suggested check interval: every 5 game seconds. Defer triggers during sleep and
+process at Shift start.
+
+Resource trend display
+
+Refresh approximately every 2–3 real seconds; refresh sooner when an important event
+changes the state.
+
+UI
+
+Update when values change or at a modest refresh rate rather than recalculating every
+panel continuously.
+
+Autosave
+
+Every 5 Shifts is a suggested starting point, not a confirmed requirement.
+
+Performance principle: use different update frequencies for different systems. Avoid recalculating unchanged
+systems continuously; where practical, use events or scheduled updates when a machine, resource state or
+character condition changes.
+
+7. Decisions still to confirm
+• Exact length of the rest portion within the four-minute Shift.
+• Whether rest begins at a fixed point in the Shift timer or when a Shift reaches its end condition. Current intent:
+rest is included in the total four minutes.
+• What happens if no bed is available, or a Delver cannot reach a bed.
+• Exact priority ordering for all possible needs beyond the toilet-then-food example.
+• Whether the player can inspect the colony or issue commands while the full-screen summary is open.
+• Exact contents and controls of the summary and recruitment screens.
+• Final simulation step and update intervals after mobile performance testing.
+
+8. Quick reference
+Rule
+
+Current specification
+
+Time unit
+
+Shift
+
+Shift duration
+
+4 minutes total at 1×, including rest
+
+Speed settings
+
+1× / 2× / 4× = 4 min / 2 min / 1 min per Shift
+
+Shift end
+
+Stop work → sleep transition → return to 1× → full-screen summary
+
+Sleeping needs
+
+Triggers are deferred while asleep and handled at next Shift start before work
+
+Starting roster
+
+Choose 1 of 3 generated Delvers before Shift 1; mandatory
+
+Recurring recruitment
+
+Every fifth Shift completion; first offer after Shift 5 / at start of Shift 6
+
+Recruitment offer
+
+3 random candidates; choose 1 or decline; offer expires after that summary
+
+New recruit
+
+Arrives outside elevator at new Shift start with full needs bars
+
+End of update document
+
+UNDERGROUND COLONY • DELVER & TIME-SYSTEM UPDATE
+
+Page 3
+
+

@@ -1,0 +1,115 @@
+# Decision register
+
+The single list of what has been decided and what is still open. Both Claude accounts read
+this at the start of every session.
+
+## Rules
+
+- **Status values:** `Decided` (a rule; change only with Conor), `Provisional` (in use until
+  Conor confirms or changes it), `Proposed` (a recommendation awaiting Conor), `Open` (not
+  decided; do not silently resolve), `Superseded` (replaced; keep the row, point to the new ID).
+- Decisions with real reasoning get their own file, `D-NNN-short-title.md`, using
+  [`TEMPLATE.md`](TEMPLATE.md). Simple ones live only in this table.
+- When an open question is resolved, change its row to `Decided`, add who decided and when,
+  and move it into the project or design table if it becomes a standing rule.
+- Every change to this file goes through a commit whose message says who decided it.
+- "Blocks" = the earliest stage that needs the answer (see `docs/ROADMAP.md`).
+
+## Project and technical decisions
+
+| ID | Decision | Status | Decided by / date | Notes |
+| --- | --- | --- | --- | --- |
+| D-001 | This GitHub repository is the single source of truth for code, assets, docs, progress, decisions and tasks. Two Claude accounts hand off through it; no reliance on chat history or Claude memory. | Decided | Conor, 2026-12-19 | See `CLAUDE.md`. |
+| D-002 | No paid Git LFS for now. Art is committed as normal git files, only the sets and sheets in use. Revisit if repository size approaches GitHub's limits. | Decided | Conor, 2026-12-19 | Keep source PNGs; avoid committing generated/exported copies. |
+| D-003 | First tile-size test target: when zoomed out, about **10 tiles visible vertically** on Conor's Samsung Galaxy S25 Ultra (3120 × 1440 screen). Final on-screen tile size is chosen only after that test. | Decided (test target) | Conor, 2026-12-19 | 10 tiles high ≈ 144 px/tile in landscape, ≈ 312 px/tile in portrait. Supplied tiles are 512 px, so import downscaled copies or mipmaps. Depends on D-007. |
+| D-004 | Terrain uses the supplied 47-piece tile sets (512 × 512 per tile), one set per material. Each cell picks its edge/corner tile from its 8 neighbours (blob / Godot "match corners and sides" autotiling). | Decided | Conor, 2026-12-19 | Never recreate supplied art. Art sheet to follow from Conor. |
+| D-005 | Merge policy: Claude squash-merges its own pull requests once checks pass; Conor approves at stage gates, not per pull request. | Provisional | Proposed 2026-12-19 | Awaiting Conor's confirmation. |
+| D-006 | Godot version: latest stable 4.x at the time of stage 0 setup, pinned in `docs/architecture/README.md`. | Open | — | Blocks stage 0. Check the current release, don't assume. |
+| D-007 | Screen orientation during play: portrait, landscape, or both. | Open | — | Blocks stage 0 tile-size test. |
+| D-008 | Target platforms: Android first (Conor tests on S25 Ultra); iOS later or from the start? | Open | — | Blocks stage 0 export setup. |
+| D-009 | Scripting language: GDScript (C# mobile export has lagged in Godot 4). | Proposed | — | Confirm against current Godot release at stage 0. |
+| D-010 | Development order: stages 0–9 as in `docs/ROADMAP.md`, including a versioned save skeleton from stage 1 and the Shift Summary before offline catch-up. | Proposed | Plan shared 2026-12-19 | Departs from design doc §16 order in those two points. |
+| D-011 | The master design document (PDF + text copy) is kept in `docs/design/`. | Decided | Conor, 2026-12-19 | All information shared via GitHub docs. |
+| D-012 | Simulation code (`game/scripts/sim/`) has no scene or rendering dependencies, so it runs live, in offline catch-up and in headless tests. | Proposed | — | Design doc §8, §11 require simulation separate from visuals. |
+
+## Design rules already decided (from the master design document)
+
+Source labels: CONFIRMED or EXISTING WORKING DESIGN in the master document (§ numbers),
+Appendix A part N, Appendix B.
+
+| ID | Rule | Source |
+| --- | --- | --- |
+| G-001 | Nine skills: Mining, Construction, Farming, Research, Machinery, Cooking, Medicine, Animal Care, Exploration. No extra skill per machine category. | §3, App. A B2, N |
+| G-002 | Aptitudes (permanent, XP only): Exceptional 1.50×, Talented 1.25×, Average 1.00×, Untalented 0.75×, Poor 0.50×. Colours deep green, light green, yellow, orange, red, always with a text label/icon. Store stable IDs, not colour names. | §3, App. A B3, L |
+| G-003 | Skill levels start 1–10, max 50, no decay. Total XP is the source of truth; level is derived. | §3, App. A B1, B4, L |
+| G-004 | XP to advance from level L: `25 + 8L + 0.8L²`, fractional XP kept internally. XP only on successful completion. | §3, App. A B4, B5 |
+| G-005 | Work speed `1 + 0.03(L − 1)` (100% at 1, 247% at 50). Aptitude does not affect speed. | §3, App. A B6 |
+| G-006 | Twelve archetypes (Miner, Builder, Farmer, Scientist, Mechanic, Cook, Medic, Survivor, Explorer, Rancher, Electrician, Botanist) are starting profiles only; every Delver can do every job. Starting matrix in App. A B7. | §3, App. A B7 |
+| G-007 | One central colony ledger: `A(next) = clamp(A + P − C, 0, K)`. No personal inventories, hauling, stockpiles, pipes or transport in the first release. | §1, §5, App. A D1, L1 |
+| G-008 | Production limited by inputs; producers pause when storage is full; construction and recipes reserve inputs to prevent double-spending. | §5, App. A D2, L |
+| G-009 | Research unlocks blueprints/recipes; Construction builds; an operating skill runs. Research never auto-builds. RP generated by researchers at facilities. | §6, App. A G |
+| G-010 | Needs: hunger, rest, hygiene, toilet, health. Critical needs interrupt work; the previous task resumes automatically if still valid. Morale optional, not in first version. | §4, App. A C |
+| G-011 | Tasks are finite jobs or ongoing work orders, assigned by the player and queueable. | App. A C1 |
+| G-012 | A Shift is 4 real minutes at 1× (2 at 2×, 1 at 4×), rest included. | §4, App. B 1 |
+| G-013 | Shift end: work stops → Delvers sleep in nearest available bed → speed returns to 1× → full-screen Shift Summary. | §4, App. B 2–3 |
+| G-014 | Needs crossing thresholds during sleep are deferred (not discarded) and handled at next Shift start before work (e.g. toilet then food). | §4, App. B 2 |
+| G-015 | Before Shift 1: choose 1 of 3 generated Delvers (mandatory). | §3, App. B 5 |
+| G-016 | Recruitment every fifth completed Shift (first after Shift 5, at start of Shift 6): 3 candidates, choose 1 or decline; offer expires with that summary. Recruit arrives outside the elevator at the next Shift start with full needs. | §3, App. B 4 |
+| G-017 | The world is finite and procedurally generated from a world seed. | §7 CONFIRMED |
+| G-018 | Show a detailed local view plus a simplified overview map; never require zooming out over the whole detailed world. | §8 CONFIRMED |
+| G-019 | The game continues in some manner while closed; expeditions continue and resolve offline, shaped by type, elapsed time and Exploration level. | §10 CONFIRMED DIRECTION |
+| G-020 | Some extractors/generators must be built on discovered deposits, water veins or geothermal sites. | §1, App. A A1, D1 |
+| G-021 | Narrative: a remotely controlled elevator delivers Delvers, notes, supplies and requests; the catastrophe is eventually revealed as a lie. Endgame: build an elevator override and send a Delver to the surface. | §13, App. A J, N |
+
+## Open questions
+
+Consolidated from master §4, §17, Appendix A part M and Appendix B §7. The suggested action is
+the master document's recommendation where it gives one.
+
+| ID | Area | Question | Suggested next action | Blocks | Status |
+| --- | --- | --- | --- | --- | --- |
+| O-001 | Simulation | Tick duration (0.1–0.25 s suggested) and one rate convention (per tick / second / minute). | Pick a convention in stage 1; profile tick on device in stage 4. | 1 | Open |
+| O-002 | Simulation | Does simulation pause while menus are open? | Decide in stage 1. | 1 | Open |
+| O-003 | Needs | Fixed-rate consumption or discrete events (one meal per hunger cycle)? | Specify before survival balancing. | 1 | Open |
+| O-004 | Needs | Full need-priority order beyond toilet-then-food. | Specify before survival balancing. | 1 | Open |
+| O-005 | Shifts | Rest length within the 4-minute Shift; fixed point or end condition. | Propose a value in stage 1, tune in stage 5. | 1 | Open |
+| O-006 | Shifts | What happens if no bed is available or reachable. | Decide in stage 5. | 5 | Open |
+| O-007 | Shifts | Can the player inspect or command while the Shift Summary is open? Exact summary and recruitment controls. | Wireframe before stage 5. | 5 | Open |
+| O-008 | Tasking | Priorities, multi-task queues, reassignment, idle behaviour, conflicts. | Minimal version in stage 1. | 1 | Open |
+| O-009 | Oxygen | Stored reserve with capacity, colony meter, or both? (Current concept: both.) | Confirm in stage 1. | 1 | Open |
+| O-010 | Electricity | Storable with batteries, or generation/consumption with separate stored charge? | Decide in stage 1. | 1 | Open |
+| O-011 | Starting scenario | Exact starting resources, buildings, room layout. | Starting scenario doc before stage 2. | 2 | Open |
+| O-012 | Recipes / balance | Quantities, durations, power draw, yields (all placeholders). | Balance after stage 6 loop is stable. | 7 | Open |
+| O-013 | Food | Spoilage and refrigeration in first release? | Decide before stage 7. | 7 | Open |
+| O-014 | Animals | How animal care enters the first release. | Stage after crop farming. | 7 | Open |
+| O-015 | Archetypes | Is "Survivor" the final replacement name for Hauler? | Conor to confirm. | 7 | Open |
+| O-016 | Trade | Currency, barter or value-based offers; how requests are generated; can they be refused? | Elevator/event logic doc. | 8 | Open |
+| O-017 | Buildings | Upgrades in place, modules, or both? (Recommendation: direct upgrades for core machines, optional modules.) | Building database. | 2 | Open |
+| O-018 | Survival / failure | Failure states, death/injury rules, colony loss, recovery, difficulty settings. | Decide before stage 5 balancing. | 5 | Open |
+| O-019 | World shape | Finite world dimensions, aspect ratio, depth bands, boundary presentation. | Prototype then choose (stage 3). | 3 | Open |
+| O-020 | World content | Biome/geology types, cave rules, resource frequency, rare sites, hazards. | World-generation spec. | 3 | Open |
+| O-021 | Seed handling | Player-visible seed, sharing, custom seed, reroll? (Rec.: display/copy seed; optional custom.) | Decide in stage 3. | 3 | Open |
+| O-022 | Chunks | Chunk dimensions, active radius, unload radius, save delta format. | Profile prototype (stages 3–4). | 3 | Open |
+| O-023 | Deposits | Finite, renewable and conditionally renewable categories; show remaining quantity. | World-generation spec. | 3 | Open |
+| O-024 | Overview map | Information revealed, filters, markers, zoom levels. (Rec.: explored regions, entrances, known deposits.) | Wireframe before stage 4. | 4 | Open |
+| O-025 | Exploration | Only discovered entrances? Can expeditions reveal new entrances? | Define unlock chain. | 6 | Open |
+| O-026 | Expedition party | Solo or teams; equipment, supplies, injuries, rescue. (Rec.: start solo.) | Expedition/offline spec. | 6 | Open |
+| O-027 | Expedition timing | Real vs game time, duration scaling, max duration, return while online. (Rec.: elapsed real time mapped to game time, capped.) | Expedition/offline spec. | 6 | Open |
+| O-028 | Expedition outcome | Success bands, reward tables, partial success, injury, loss. (Rec.: deterministic seeded result.) | Expedition/offline spec. | 6 | Open |
+| O-029 | Offline colony | Which buildings run, how needs consume, grace period, max catch-up. (Rec.: hybrid aggregate.) | Expedition/offline spec. | 6 | Open |
+| O-030 | Shifts offline | Do Shifts advance offline? Are summaries queued? Do recruitment offers expire? (Rec.: don't silently expire offers.) | Expedition/offline spec. | 6 | Open |
+| O-031 | Clock handling | Device time changes, time zones. (Rec.: UTC timestamp, validate elapsed range.) | Save spec. | 6 | Open |
+| O-032 | Save system | Slots, manual save, autosave cadence (every 5 Shifts suggested), cloud sync, migration, crash recovery. (Rec.: versioned local save first.) | Save spec; skeleton in stage 1. | 1 | Open |
+| O-033 | UI flow | Summary interaction, overview filters, expedition report, alerts. | Wireframe before final art. | 5 | Open |
+| O-034 | Exploration risk | How danger, injuries, disease and events affect the colony without micromanagement. | Decide before stage 6. | 6 | Open |
+| O-035 | Story canon | Names (Elias Venn, Surface Authority, Continuity Programme are placeholders), catastrophe lie details. | Keep provisional. | 8 | Open |
+| O-036 | First Miner | Real name discovered later, temporary name, or unnamed? | Narrative prototype. | 8 | Open |
+| O-037 | Memory loss | How much each Delver remembers. | Narrative prototype. | 8 | Open |
+| O-038 | Elevator control | How the lift detects empty, remote control, override, could it be disabled again. | Elevator/event logic doc. | 8 | Open |
+| O-039 | Surface expedition / endgame | How the first Delver reaches the surface and returns; final cinematic, new chapter, or liberation. | Choose after narrative prototype. | 8 | Open |
+| O-040 | Story tone | Balance of humour/lightness against mystery and dystopia. | Conor. | 8 | Open |
+| O-041 | Personality | Personality, relationships, morale, traits in first release? | Defer until purpose is clear. | 7 | Open |
+| O-042 | Tutorial | Exact tutorial, early objectives, quest/event structure. | Starting scenario/tutorial doc. | 9 | Open |
+| O-043 | Art specification | Style, character height, animation frames, palette, UI scale. Tile source size is fixed at 512 px (D-004); on-screen size pending D-003 test. | Style prototype; technical art bible. | 0 | Open |
+| O-044 | Commercial | Monetisation, ads, analytics, privacy, cloud backend. | Decide before production architecture. | 7 | Open |
+| O-045 | Accessibility | Colour-blind support, text scaling, touch target sizes, motion, contrast. | Include from the UI prototype. | 1 | Open |
