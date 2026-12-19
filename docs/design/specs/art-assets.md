@@ -1,0 +1,37 @@
+# Art assets: formats, footprints and presentation
+
+_Source: Conor, 2026-12-19. Previews: project files `art-previews/` (not in repo)._
+
+## Supplied so far
+| Asset | File(s) | Format | Notes |
+| --- | --- | --- | --- |
+| Miner | `characters/miner/miner_towards_away.png`, `miner_west_east.png` | PNG, transparent | Towards, away, west, east |
+| Builder | `characters/builder/builder_towards_away_east.png` | PNG, transparent | Towards, away, east; **west = east flipped in code** |
+| Elevator (doors open) | `buildings/elevator/elevator_open.jpg` | JPG, **black background** | Needs transparent PNG (see below) |
+| Bed | `buildings/bed/bed.jpg` | JPG, **black background** | |
+| Planter (empty) | `buildings/planter/planter_empty.jpg` | JPG, **black background** | |
+| Toilet (outhouse) | `buildings/toilet/toilet_vacant.png`, `toilet_occupied.png` | PNG, transparent | Vacant = door open; occupied = door shut. A Delver using it is hidden while the occupied image shows. |
+| Oxygen generator | `buildings/oxygen_generator/oxygen_generator.png` | PNG, transparent | Consumes algae, produces oxygen into the central ledger |
+
+Character sheets hold several views side by side; the import step splits them on transparent
+columns (tested) and crops each view.
+
+**Black-background JPGs:** the black can be removed automatically (flood fill from the edges,
+tested for the previews), but outlines touching the background may be nibbled. Transparent PNGs
+are preferred for final art.
+
+## Proposed footprints (tiles, width × height) — provisional
+| Building | Footprint | Basis |
+| --- | --- | --- |
+| Elevator | 3 × 4 | Art proportions; fits a Delver in the doorway |
+| Bed | 2 × 1 | |
+| Planter | 2 × 1 | |
+| Toilet | 1 × 2 | |
+| Oxygen generator | 2 × 2 | |
+
+Art is scaled to fit its footprint keeping proportions, bottom-centred on the floor.
+
+## Delver size (O-050)
+Delvers occupy **1 tile** for movement and pathfinding (O-046). Drawn at exactly 1 tile tall,
+they look small beside furniture; drawn ~1.5 tiles tall (overlapping upward into the tile
+above, purely visual) they read much better at the 10-tiles-high view. Previews of both exist.

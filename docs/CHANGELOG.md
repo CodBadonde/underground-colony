@@ -4,6 +4,7 @@ Newest first. One line per merged change: date, stage, summary, PR or commit.
 
 | Date | Stage | Change | Ref |
 | --- | --- | --- | --- |
+| 2026-12-19 | 0 | Added first character and building art (miner, builder, elevator, bed, planter, toilet, oxygen generator) and art-assets spec. | direct to main |
 | 2026-12-19 | 0 | Added algae, mud and copper terrain sheets (47-blob, 8×6 × 512 px), layout spec and mask checker. | direct to main |
 | 2026-12-19 | 5 | Sleeping without a bed (G-036); penalty open (O-047). | direct to main |
 | 2026-12-19 | 1 | Build safety (G-034) and basic-material ladders/floors (G-035). | direct to main |
