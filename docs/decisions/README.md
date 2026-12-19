@@ -99,6 +99,9 @@ Appendix A part N, Appendix B.
 | G-058 | **No thirst need.** Water is a colony resource for machines, growing, washing and recipes. | Conor 2026-12-19 |
 | G-059 | Power: a **hand-crank generator** worked by a Delver (like ONI's running wheel) as the first, early-game source, then a **coal generator**; coal is a base terrain material (Conor has coal tile sets). | Conor 2026-12-19 |
 | G-060 | Grow beds: planting and harvesting are jobs; no constant tending. | Conor 2026-12-19 |
+| G-061 | Tapping anything of interest (building, machine, Delver, resource) opens a details pop-up. Machines show inputs and outputs per minute (G-047) and their state. | Conor 2026-12-19 |
+| G-062 | Tapping a Delver opens their stats screen: every skill on its own row with level, coloured by aptitude (green = learns fast, red = learns slowly, with a written label too, G-055), plus vital stats (needs, health). | Conor 2026-12-19 |
+| G-063 | Every 5th Shift the colony is offered 3 Delvers; the player picks one (or none) and sees each one's skills, aptitudes and stats before choosing. | Conor 2026-12-19 (matches design §3 recruitment) |
 | G-029 | Rest is the last 1 minute of each 4-minute Shift at 1×. | Conor 2026-12-19 (resolves O-005) |
 
 ## Open questions
