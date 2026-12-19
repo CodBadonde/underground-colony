@@ -94,7 +94,7 @@ transparent versions of the elevator, bed and planter (and ideally of the three 
 - **Characters** (front, back, east side; west = east flipped), as `characters/<archetype>/<archetype>_towards_away_east.png`:
   farmer, scientist (lab coat, goggles), mechanic (goggles, coveralls), cook, medic, explorer, rancher
   (cowboy hat, lasso), electrician (blue hair, cables), botanist. With miner and builder that is 11 of
-  the 12 design archetypes; **Survivor** is still missing. Archetype names are Account A's reading.
+  the 12 design archetypes; **Survivor** arrived later the same day (`characters/survivor/`), so all 12 are in. Archetype names are Account A's reading.
 
 ### Background removal
 `tools/remove_black_bg.py` cuts art out of black backgrounds and writes a transparent `.png` next to each
@@ -102,3 +102,13 @@ transparent versions of the elevator, bed and planter (and ideally of the three 
 `mushroom_planted/growing/ready.png`), water-oxygen generator, battery bank, grill. Smoke on the grill stays
 solid grey (it sits against the dark back wall, so it reads fine). When the loop is built, point
 `tools/make_runtime_art.py` at these PNGs instead of keying the JPGs.
+
+## UI panels and controls (received 2026-12-19)
+
+- `ui/panels/panel_frame.png` — riveted metal and wood frame with a parchment centre and a name plate at
+  the top. Conor's idea: the **Shift Summary** screen. Use it as a 9-slice panel (corners fixed, edges
+  stretch) so it fits any screen size.
+- `source_sheets/ui_controls_2026-12-19.png` — sheet of sliders (horizontal and vertical), toggle switches
+  (including ON/OFF), push buttons, coloured lamps, dials, plates and +/- buttons. Conor's idea:
+  **settings menu** and machine controls (e.g. the machine on/off switch, G-053). Split only the pieces a
+  screen needs, when it is built.
