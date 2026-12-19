@@ -1,8 +1,9 @@
 class_name SimWorld
 extends RefCounted
-## The whole colony simulation for the first playtest.
+## The whole colony simulation.
 ## Pure simulation (D-012): no nodes, no textures. Views read this state and listen to signals.
 ## Grid: x right, y down. Cell (x, y). Material 0 = empty.
+## Rates in data files are per game minute (G-047); converted with /60 here.
 
 signal cell_changed(cell: Vector2i)
 signal building_added(id: int)
@@ -11,22 +12,29 @@ signal building_removed(id: int)
 signal job_added(id: int)
 signal job_removed(id: int)
 signal shift_phase_changed(resting: bool)
+signal shift_ended(summary: Dictionary)
+signal delver_added(index: int)
+signal event(text: String)
 
 const EMPTY := 0
 const FLOOR := 10          # built floor tile
 const MOVE_UP := Vector2i(0, -1)
+const AUTO_JOBS := ["operate", "plant", "harvest"]   # created by the colony, not the player
+const SAVE_VERSION := 1
 
 var rules: Dictionary
 var building_defs: Dictionary
+var arch: Dictionary               # archetypes.json
 var width: int
 var height: int
 var materials: PackedByteArray     # material id per cell
 var ladders: PackedByteArray       # 1 = built ladder
 var building_at: PackedInt32Array  # building id per cell, -1 = none
+var springs: Array = []            # Vector2i cells with a permanent water spring
 var mat_by_id: Dictionary = {}     # id -> material key
 var ledger := Ledger.new()
 
-var buildings: Dictionary = {}     # id -> {id, type, x, y (bottom-left), w, h, built, occupant}
+var buildings: Dictionary = {}     # id -> building dictionary
 var jobs: Dictionary = {}          # id -> job dictionary
 var delvers: Array = []            # Array of Dictionary
 var _next_id := 1
@@ -35,17 +43,25 @@ var game_time := 0.0
 var shift_number := 1
 var shift_time := 0.0
 var resting := false
+var recruit_offer: Array = []      # profiles offered at the end of every 5th Shift (G-063)
+var events: Array = []             # this Shift's notable events, for the Shift Summary
+var _shift_start_amounts: Dictionary = {}
 
 var _nav_dirty := true
-var _reach_timer := 0.0
 var _standable := PackedByteArray()
+var _reach_timer := 0.0
+var _slow_timer := 0.0
 
 
 # ---------------------------------------------------------------- setup
 
-func setup(p_rules: Dictionary, p_buildings: Dictionary) -> void:
+func setup(p_rules: Dictionary, p_buildings: Dictionary, p_arch: Dictionary = {}) -> void:
 	rules = p_rules
-	building_defs = p_buildings
+	building_defs = p_buildings.duplicate()
+	building_defs.erase("_note")
+	arch = p_arch
+	if arch.is_empty():
+		arch = JSON.parse_string(FileAccess.get_file_as_string("res://data/archetypes.json"))
 	width = int(rules.world.width)
 	height = int(rules.world.height)
 	materials.resize(width * height)
@@ -55,6 +71,11 @@ func setup(p_rules: Dictionary, p_buildings: Dictionary) -> void:
 	for key in rules.materials:
 		mat_by_id[int(rules.materials[key].id)] = key
 	ledger.setup(rules.resources, rules.start_inventory, rules.capacity, rules.basic_resources)
+	_shift_start_amounts = ledger.amounts.duplicate()
+
+
+func per_sec(per_min) -> float:
+	return float(per_min) / 60.0
 
 
 func idx(c: Vector2i) -> int:
@@ -88,51 +109,85 @@ func set_material(c: Vector2i, m: int) -> void:
 	cell_changed.emit(c)
 
 
+func material_name(c: Vector2i) -> String:
+	var m := material(c)
+	if m == FLOOR:
+		return "Built floor"
+	return rules.materials[mat_by_id[m]].get("name", mat_by_id[m]) if mat_by_id.has(m) else ""
+
+
 # ---------------------------------------------------------------- world generation
 
 func generate(seed_value: int) -> void:
-	## Seeded test world (G-017, G-038): mud everywhere, clustered copper and algae bodies,
-	## a few small cavities, and a starting room with the elevator.
-	var mud := int(rules.materials.mud.id)
-	var copper := int(rules.materials.copper.id)
-	var algae := int(rules.materials.algae.id)
-	var n1 := FastNoiseLite.new()
-	n1.seed = seed_value
-	n1.frequency = 0.09
-	var n2 := FastNoiseLite.new()
-	n2.seed = seed_value + 7
-	n2.frequency = 0.08
-	var n3 := FastNoiseLite.new()
-	n3.seed = seed_value + 13
-	n3.frequency = 0.12
+	## Seeded test world (G-017, G-038): mud everywhere, clustered material bodies by depth,
+	## a few cavities with springs, and a starting room with the elevator.
+	seed(seed_value)
+	var mats: Dictionary = {}
+	for key in rules.materials:
+		mats[key] = int(rules.materials[key].id)
+	# [material, noise frequency, threshold, min depth]: deeper rows get rarer materials.
+	var bodies := [["copper", 0.09, 0.30, 0], ["algae", 0.08, 0.38, 0], ["coal", 0.1, 0.40, 6],
+		["sand", 0.07, 0.45, 4], ["fossil", 0.09, 0.45, 10], ["iron", 0.1, 0.42, 16],
+		["silver", 0.11, 0.50, 24], ["rare_mineral", 0.12, 0.55, 30]]
+	var noises: Array = []
+	for i in bodies.size():
+		var n := FastNoiseLite.new()
+		n.seed = seed_value + 7 * (i + 1)
+		n.frequency = bodies[i][1]
+		noises.append(n)
+	var caves := FastNoiseLite.new()
+	caves.seed = seed_value + 101
+	caves.frequency = 0.11
 	for y in height:
 		for x in width:
-			var m := mud
-			if n1.get_noise_2d(x, y) > 0.28:
-				m = copper
-			elif n2.get_noise_2d(x, y) > 0.38:
-				m = algae
-			if not is_border(Vector2i(x, y)) and n3.get_noise_2d(x, y) > 0.55 and y > 14:
+			var m: int = mats.mud
+			for i in bodies.size():
+				if y >= int(bodies[i][3]) and noises[i].get_noise_2d(x, y) > float(bodies[i][2]):
+					m = mats[bodies[i][0]]
+			if not is_border(Vector2i(x, y)) and caves.get_noise_2d(x, y) > 0.55 and y > 15:
 				m = EMPTY
 			materials[idx(Vector2i(x, y))] = m
-	# Starting room: 16 wide x 5 high, floor below it.
-	var rx := width / 2 - 8
+	# Starting room: 18 wide x 5 high, copper floor below it.
+	var rx := width / 2 - 9
 	var ry := 8
 	for y in range(ry, ry + 5):
-		for x in range(rx, rx + 16):
+		for x in range(rx, rx + 18):
 			materials[idx(Vector2i(x, y))] = EMPTY
-	for x in range(rx - 1, rx + 17):
-		materials[idx(Vector2i(x, ry + 5))] = copper
-	# Guaranteed nearby algae (right wall) and copper (left wall) so the first loop is possible.
+	for x in range(rx - 1, rx + 19):
+		materials[idx(Vector2i(x, ry + 5))] = mats.copper
+	# Guaranteed nearby resources so the first loop is possible: algae (right wall),
+	# copper (left wall), coal under the floor.
 	for y in range(ry + 1, ry + 5):
-		materials[idx(Vector2i(rx + 16, y))] = algae
-		materials[idx(Vector2i(rx + 17, y))] = algae
-		materials[idx(Vector2i(rx - 1, y))] = copper
-	_nav_dirty = true
+		materials[idx(Vector2i(rx + 18, y))] = mats.algae
+		materials[idx(Vector2i(rx + 19, y))] = mats.algae
+		materials[idx(Vector2i(rx - 1, y))] = mats.copper
+	for x in range(rx + 4, rx + 9):
+		for y in range(ry + 6, ry + 8):
+			materials[idx(Vector2i(x, y))] = mats.coal
 	var floor_y := ry + 4
+	# Springs: one in the start room, one in every larger cave floor further out.
+	springs = [Vector2i(rx + 14, floor_y)]
+	for y in range(16, height - 2):
+		for x in range(2, width - 2, 9):
+			var c := Vector2i(x, y)
+			if materials[idx(c)] == EMPTY and materials[idx(c + MOVE_UP)] == EMPTY \
+					and materials[idx(c + Vector2i.DOWN)] != EMPTY and springs.size() < 6:
+				springs.append(c)
+	_nav_dirty = true
 	add_building("elevator", Vector2i(rx + 1, floor_y), true)
-	add_delver("Miner", "miner", Vector2i(rx + 5, floor_y))
-	add_delver("Builder", "builder", Vector2i(rx + 6, floor_y))
+	add_delver_of("miner", Vector2i(rx + 5, floor_y), "Miner")
+	add_delver_of("builder", Vector2i(rx + 6, floor_y), "Builder")
+
+
+func elevator_door() -> Vector2i:
+	for b in buildings.values():
+		if b.type == "elevator":
+			return Vector2i(b.x + 1, b.y)
+	return Vector2i(width / 2, 12)
+
+
+func spring_at(c: Vector2i) -> bool:
+	return springs.has(c)
 
 
 # ---------------------------------------------------------------- navigation
@@ -158,28 +213,28 @@ func _st(c: Vector2i) -> bool:
 
 
 func neighbours(c: Vector2i) -> Array:
-	## Moves: walk left/right, jump a one-tile gap, jump up or hop down one tile, climb ladders.
-	## No falling (G-023, G-030, G-041).
+	## Moves: walk left/right, jump up or hop down one tile, jump a one-tile gap (ladder in it
+	## or not), climb ladders. No falling (G-023, G-030, G-041, #12, #13).
 	var out: Array = []
 	for dx in [-1, 1]:
 		var side := c + Vector2i(dx, 0)
 		if _st(side):
 			out.append(side)
 			continue
-		if _st(side + MOVE_UP) and not is_solid(c + MOVE_UP * 2):
-			out.append(side + MOVE_UP)  # jump up one tile (needs room above our head)
+		if _st(side + MOVE_UP):
+			out.append(side + MOVE_UP)  # jump up one tile into a 2-high space (stairs)
 			continue
 		if not is_solid(side) and not is_solid(side + MOVE_UP):
 			var down := side + Vector2i.DOWN
-			if _st(down):
+			if _st(down) and not has_ladder(side):
 				out.append(down)  # hop down one tile (the reverse of the jump up)
 				continue
 			var far := c + Vector2i(dx * 2, 0)
-			if _st(far) and not has_ladder(side):
+			if _st(far):
 				out.append(far)  # jump a one-tile gap
 	if has_ladder(c) and _st(c + MOVE_UP):
 		out.append(c + MOVE_UP)
-	if has_ladder(c + Vector2i.DOWN):
+	if has_ladder(c + Vector2i.DOWN) and _st(c + Vector2i.DOWN):
 		out.append(c + Vector2i.DOWN)
 	return out
 
@@ -214,14 +269,35 @@ func path_to(search: Dictionary, target: Vector2i) -> Array:
 
 # ---------------------------------------------------------------- delvers
 
+func new_profile(kind: String, dname: String = "", jitter: int = 1) -> Dictionary:
+	## A Delver's identity and skills, used for the starting crew and recruits.
+	if dname == "":
+		var names: Array = arch.get("names", ["Delver"])
+		dname = names[randi() % names.size()]
+	return {"name": dname, "kind": kind, "skills": Skills.make(arch, kind, jitter)}
+
+
+func add_delver_of(kind: String, cell: Vector2i, dname: String = "") -> void:
+	add_delver_profile(new_profile(kind, dname, 0), cell)
+
+
 func add_delver(dname: String, kind: String, cell: Vector2i) -> void:
+	add_delver_of(kind, cell, dname)
+
+
+func add_delver_profile(p: Dictionary, cell: Vector2i) -> void:
+	var needs := {}
+	for n in rules.needs.order:
+		needs[n] = randf_range(80.0, 100.0)
+	needs.health = 100.0
 	delvers.append({
-		"id": _new_id(), "name": dname, "kind": kind,
+		"id": _new_id(), "name": p.name, "kind": p.kind, "skills": p.skills,
 		"cell": cell, "pos": Vector2(cell), "path": [], "from": Vector2(cell),
-		"state": "idle", "job": -1, "facing": "towards", "moving": false, "jump": false,
-		"move_t": 0.0, "toilet_need": randf_range(30.0, 90.0), "target_building": -1,
-		"busy_time": 0.0, "think": 0.0, "hidden": false, "in_bed": -1,
+		"state": "idle", "job": -1, "resume_job": -1, "facing": "towards", "moving": false, "jump": false,
+		"move_t": 0.0, "target_building": -1, "use": "", "busy_time": 0.0, "think": 0.0,
+		"hidden": false, "in_bed": -1, "needs": needs, "warn": "", "check": 0.0,
 	})
+	delver_added.emit(delvers.size() - 1)
 
 
 func delver_at(c: Vector2i) -> bool:
@@ -229,6 +305,35 @@ func delver_at(c: Vector2i) -> bool:
 		if d.cell == c and not d.hidden:
 			return true
 	return false
+
+
+func delver_by_id(id: int) -> Dictionary:
+	for d in delvers:
+		if d.id == id:
+			return d
+	return {}
+
+
+func archetype_name(kind: String) -> String:
+	return arch.archetypes[kind].name if arch.has("archetypes") and arch.archetypes.has(kind) else kind.capitalize()
+
+
+func status_text(d: Dictionary) -> String:
+	match d.state:
+		"idle": return "Idle" if d.warn == "" else d.warn
+		"to_job", "working":
+			if not jobs.has(d.job):
+				return "Working"
+			var j: Dictionary = jobs[d.job]
+			if j.kind == "operate":
+				return "Working the %s" % building_def(j.what).name.to_lower()
+			return {"dig": "Digging", "build": "Building", "deconstruct": "Taking down",
+				"plant": "Planting", "harvest": "Harvesting"}.get(j.kind, "Working")
+		"to_use", "using": return {"toilet": "On the toilet", "wash": "Washing", "recover": "Recovering in bed"}.get(d.use, "Busy")
+		"eating": return "Eating"
+		"to_bed", "sleeping": return "Sleeping" if resting else "Resting"
+		"collapsed": return "Collapsed"
+	return d.state.capitalize()
 
 
 func _new_id() -> int:
@@ -245,7 +350,8 @@ func building_def(type: String) -> Dictionary:
 func can_place_building(type: String, bl: Vector2i) -> String:
 	## bl = bottom-left cell. Returns "" if OK, else a reason (G-026).
 	## Natural ground inside the footprint is fine: it is dug out before building (G-042).
-	var fp: Array = building_def(type).footprint
+	var def := building_def(type)
+	var fp: Array = def.footprint
 	for dy in int(fp[1]):
 		for dx in int(fp[0]):
 			var c := bl + Vector2i(dx, -dy)
@@ -257,6 +363,12 @@ func can_place_building(type: String, bl: Vector2i) -> String:
 		var below := bl + Vector2i(dx, 1)
 		if not in_bounds(below) or not is_solid(below) or _dig_job_on(below) != -1:
 			return "Needs floor under every tile"
+	if def.get("needs_spring", false):
+		var on_spring := false
+		for dx in int(fp[0]):
+			on_spring = on_spring or spring_at(bl + Vector2i(dx, 0))
+		if not on_spring:
+			return "Must be built over a water spring"
 	return ""
 
 
@@ -273,41 +385,31 @@ func _free_to_build(c: Vector2i) -> bool:
 	return true
 
 
-func _dig_job_on(c: Vector2i) -> int:
-	for id in jobs:
-		if jobs[id].kind == "dig" and jobs[id].cell == c:
-			return id
-	return -1
-
-
-func _build_waiting(j: Dictionary) -> bool:
-	## A build waits until the ground in its space has been dug out.
-	if j.kind != "build":
-		return false
-	for c in _job_cells(j):
-		if is_solid(c):
-			return true
-	return false
-
-
 func add_building(type: String, bl: Vector2i, built: bool) -> int:
 	var fp: Array = building_def(type).footprint
 	var id := _new_id()
 	buildings[id] = {"id": id, "type": type, "x": bl.x, "y": bl.y, "w": int(fp[0]), "h": int(fp[1]),
-		"built": built, "occupant": -1, "sleeper": -1}
+		"built": built, "occupant": -1, "sleeper": -1, "on": true, "running": false, "status": "",
+		"crop": "empty", "growth": 0.0}
 	for dy in int(fp[1]):
 		for dx in int(fp[0]):
 			building_at[idx(bl + Vector2i(dx, -dy))] = id
+	if built:
+		_recompute_capacity()
 	building_added.emit(id)
 	return id
 
 
 func remove_building(id: int) -> void:
 	var b: Dictionary = buildings[id]
+	for jid in jobs.keys():
+		if jobs.has(jid) and jobs[jid].get("building", -1) == id and jobs[jid].kind in AUTO_JOBS:
+			_remove_job(jid)
 	for dy in b.h:
 		for dx in b.w:
 			building_at[idx(Vector2i(b.x + dx, b.y - dy))] = -1
 	buildings.erase(id)
+	_recompute_capacity()
 	building_removed.emit(id)
 
 
@@ -319,6 +421,29 @@ func building_cells(b: Dictionary) -> Array:
 	return out
 
 
+func building_at_cell(c: Vector2i) -> int:
+	return building_at[idx(c)] if in_bounds(c) else -1
+
+
+func set_building_on(id: int, on: bool) -> void:
+	## Manual on/off switch (G-053).
+	if not buildings.has(id):
+		return
+	buildings[id].on = on
+	_update_auto_jobs()
+	building_changed.emit(id)
+
+
+func _recompute_capacity() -> void:
+	var extra := {}
+	for b in buildings.values():
+		if b.built:
+			var cap: Dictionary = building_def(b.type).get("capacity", {})
+			for r in cap:
+				extra[r] = extra.get(r, 0.0) + float(cap[r])
+	ledger.set_extra_capacity(extra)
+
+
 # ---------------------------------------------------------------- jobs
 
 func queue_dig(c: Vector2i) -> String:
@@ -328,8 +453,7 @@ func queue_dig(c: Vector2i) -> String:
 		return "Edge of the world"
 	if _dig_job_on(c) != -1:
 		return "Already queued"
-	var t := _dig_time(c)
-	_add_job({"kind": "dig", "cell": c, "time": t, "progress": 0.0, "paid": {}})
+	_add_job({"kind": "dig", "cell": c, "time": _dig_time(c), "paid": {}})
 	return ""
 
 
@@ -359,7 +483,7 @@ func queue_build(kind: String, c: Vector2i) -> String:
 	for cell in cells:
 		if is_solid(cell) and _dig_job_on(cell) == -1:
 			queue_dig(cell)  # natural ground in the way is dug out first (G-042)
-	var job := {"kind": "build", "what": kind, "cell": c, "time": t, "progress": 0.0, "paid": paid, "building": -1}
+	var job := {"kind": "build", "what": kind, "cell": c, "time": t, "paid": paid, "building": -1}
 	if kind != "ladder" and kind != "floor":
 		job.building = add_building(kind, c, false)
 	_add_job(job)
@@ -372,22 +496,27 @@ func queue_deconstruct(c: Vector2i) -> String:
 	var b_id := building_at[idx(c)]
 	if b_id != -1 and buildings[b_id].type != "elevator" and buildings[b_id].built:
 		var b: Dictionary = buildings[b_id]
-		if _job_on(Vector2i(b.x, b.y)) != -1:
-			return "Already queued"
+		for j in jobs.values():
+			if j.kind == "deconstruct" and j.get("building", -1) == b_id:
+				return "Already queued"
 		_add_job({"kind": "deconstruct", "what": b.type, "cell": Vector2i(b.x, b.y), "time": 2.0,
-			"progress": 0.0, "paid": {}, "building": b_id})
+			"paid": {}, "building": b_id})
 		return ""
 	if has_ladder(c) and _job_on(c) == -1:
-		_add_job({"kind": "deconstruct", "what": "ladder", "cell": c, "time": 1.0, "progress": 0.0, "paid": {}})
+		_add_job({"kind": "deconstruct", "what": "ladder", "cell": c, "time": 1.0, "paid": {}})
 		return ""
 	return "Nothing to remove"
 
 
 func cancel_at(c: Vector2i) -> bool:
-	## Cancels every queued job touching this cell and refunds what it reserved.
+	## Cancels every player job touching this cell and refunds what it reserved.
 	var any := false
 	for id in jobs.keys():
+		if not jobs.has(id):
+			continue
 		var j: Dictionary = jobs[id]
+		if j.kind in AUTO_JOBS:
+			continue
 		if _job_cells(j).has(c):
 			ledger.add_all(j.paid)
 			if j.kind == "build" and j.building != -1:
@@ -406,6 +535,20 @@ func cancel_dig(c: Vector2i) -> bool:
 	return true
 
 
+func job_at(c: Vector2i) -> int:
+	## The player job shown on this cell (for the job pop-up).
+	for id in jobs:
+		if not jobs[id].kind in AUTO_JOBS and _job_cells(jobs[id]).has(c):
+			return id
+	return -1
+
+
+func set_job_priority(id: int, p: int) -> void:
+	if jobs.has(id):
+		jobs[id].priority = clampi(p, 1, 5)
+		job_added.emit(id)  # views redraw
+
+
 func _footprint(type: String, bl: Vector2i) -> Array:
 	var fp: Array = building_def(type).footprint
 	var out: Array = []
@@ -416,7 +559,7 @@ func _footprint(type: String, bl: Vector2i) -> Array:
 
 
 func _job_cells(j: Dictionary) -> Array:
-	if j.kind != "dig" and j.what in building_defs:
+	if j.kind != "dig" and building_defs.has(j.get("what", "")):
 		return _footprint(j.what, j.cell)
 	return [j.cell]
 
@@ -426,6 +569,23 @@ func _job_on(c: Vector2i) -> int:
 		if _job_cells(jobs[id]).has(c):
 			return id
 	return -1
+
+
+func _dig_job_on(c: Vector2i) -> int:
+	for id in jobs:
+		if jobs[id].kind == "dig" and jobs[id].cell == c:
+			return id
+	return -1
+
+
+func _build_waiting(j: Dictionary) -> bool:
+	## A build waits until the ground in its space has been dug out.
+	if j.kind != "build":
+		return false
+	for c in _job_cells(j):
+		if is_solid(c):
+			return true
+	return false
 
 
 func _dig_time(c: Vector2i) -> float:
@@ -438,7 +598,12 @@ func _dig_time(c: Vector2i) -> float:
 func _add_job(j: Dictionary) -> void:
 	j.id = _new_id()
 	j.workers = []
+	j.claimed = []
 	j.blocked = false
+	j.unreachable = false
+	j.progress = 0.0
+	if not j.has("priority"):
+		j.priority = 3
 	jobs[j.id] = j
 	job_added.emit(j.id)
 
@@ -447,6 +612,8 @@ func _remove_job(id: int) -> void:
 	for d in delvers:
 		if d.job == id:
 			_release(d)
+		if d.resume_job == id:
+			d.resume_job = -1
 	jobs.erase(id)
 	job_removed.emit(id)
 
@@ -460,10 +627,20 @@ func _job_blocked(j: Dictionary) -> bool:
 	return false
 
 
+func _max_workers(j: Dictionary) -> int:
+	return 1 if j.kind in AUTO_JOBS else int(rules.delver.max_workers)
+
+
 func _can_work_from(stand: Vector2i, j: Dictionary) -> bool:
-	var reach := int(rules.delver.reach)
+	## Reach (G-056, G-057): one tile around the whole body - 3 wide, from one below the feet
+	## to one above the head.
+	var rx := int(rules.delver.reach_x)
+	var up := int(rules.delver.reach_up)
+	var down := int(rules.delver.reach_down)
 	for t in _job_cells(j):
-		if absi(stand.x - t.x) <= reach and absi(stand.y - t.y) <= reach:
+		var dx: int = t.x - stand.x
+		var dy: int = t.y - stand.y
+		if absi(dx) <= rx and dy >= -up and dy <= down:
 			if j.kind == "dig" and stand == t + MOVE_UP:
 				continue  # never dig the tile you stand on
 			if j.kind == "build" and j.what == "floor" and (stand == t or stand == t + Vector2i.DOWN):
@@ -476,8 +653,18 @@ func unreachable_jobs() -> Array:
 	return jobs.values().filter(func(j): return j.get("unreachable", false))
 
 
+func _job_skill(j: Dictionary) -> String:
+	match j.kind:
+		"dig": return "mining"
+		"build", "deconstruct": return "construction"
+		"plant", "harvest": return "farming"
+		"operate": return building_def(j.what).get("skill", "machinery")
+	return ""
+
+
 func _complete_job(j: Dictionary) -> void:
 	var c: Vector2i = j.cell
+	var xp_key: String = j.kind
 	match j.kind:
 		"dig":
 			var m := material(c)
@@ -495,6 +682,8 @@ func _complete_job(j: Dictionary) -> void:
 				set_material(c, FLOOR)
 			else:
 				buildings[j.building].built = true
+				_recompute_capacity()
+				_log("Built: %s" % building_def(j.what).name)
 				building_changed.emit(j.building)
 		"deconstruct":
 			if j.what == "ladder":
@@ -508,8 +697,33 @@ func _complete_job(j: Dictionary) -> void:
 				for r in cost:
 					ledger.add("dirt" if r == "basic" else r, float(cost[r]))
 				remove_building(j.building)
+		"plant":
+			if buildings.has(j.building):
+				buildings[j.building].crop = "growing"
+				buildings[j.building].growth = 0.0
+				building_changed.emit(j.building)
+		"harvest":
+			if buildings.has(j.building):
+				var b: Dictionary = buildings[j.building]
+				ledger.add_all(building_def(b.type).crop.yield, true)
+				b.crop = "empty"
+				b.growth = 0.0
+				building_changed.emit(j.building)
+	_give_xp(j, float(arch.get("activity_xp", {}).get(xp_key, 0)))
 	_remove_job(j.id)
 	_rescue_stuck()
+
+
+func _give_xp(j: Dictionary, amount: float) -> void:
+	if amount <= 0.0 or arch.is_empty():
+		return
+	var skill := _job_skill(j)
+	for wid in j.workers:
+		var d := delver_by_id(wid)
+		if d.is_empty():
+			continue
+		if Skills.add_xp(d.skills, skill, amount, arch) > 0:
+			_log("%s reached %s %d" % [d.name, arch.skill_names[skill], d.skills[skill].level])
 
 
 func _rescue_stuck() -> void:
@@ -536,6 +750,148 @@ func _rescue_stuck() -> void:
 			d.moving = false
 
 
+func _log(text: String) -> void:
+	events.append(text)
+	event.emit(text)
+
+
+# ---------------------------------------------------------------- machines (G-053, G-059, G-060)
+
+func _machine_wants_run(b: Dictionary) -> bool:
+	## Runs only with its inputs present and room for its outputs (design: production pauses when full).
+	if not b.built or not b.on:
+		return false
+	var def := building_def(b.type)
+	for r in def.get("consumes", {}):
+		if ledger.get_amount(r) < 0.01:
+			b.status = "Needs %s" % resource_name(r).to_lower()
+			return false
+	var room := false
+	for r in def.get("produces", {}):
+		var cap: float = ledger.capacity.get(r, INF)
+		var limit := 0.9 if r == "power" else 0.999  # generators idle near full, restart below 90%
+		if b.running and r == "power":
+			limit = 0.999
+		if ledger.get_amount(r) < cap * limit:
+			room = true
+	if not room and def.has("produces"):
+		b.status = "Storage full"
+		return false
+	return true
+
+
+func _update_auto_jobs() -> void:
+	## Keeps one operate job on each machine that needs an operator and wants to run, and the
+	## plant/harvest jobs on grow beds.
+	for b in buildings.values():
+		if not b.built:
+			continue
+		var def := building_def(b.type)
+		if def.get("operator", false):
+			var want := _machine_wants_run(b) and not resting
+			var jid := _auto_job(b.id, "operate")
+			if want and jid == -1:
+				_add_job({"kind": "operate", "what": b.type, "cell": Vector2i(b.x, b.y), "time": INF,
+					"paid": {}, "building": b.id, "priority": 3})
+			elif not want and jid != -1:
+				_remove_job(jid)
+		if def.has("crop") and b.on:
+			if b.crop == "empty" and _auto_job(b.id, "plant") == -1:
+				_add_job({"kind": "plant", "what": b.type, "cell": Vector2i(b.x, b.y), "time": 3.0,
+					"paid": {}, "building": b.id})
+			elif b.crop == "ready" and _auto_job(b.id, "harvest") == -1:
+				_add_job({"kind": "harvest", "what": b.type, "cell": Vector2i(b.x, b.y), "time": 3.0,
+					"paid": {}, "building": b.id})
+
+
+func _auto_job(bid: int, kind: String) -> int:
+	for id in jobs:
+		if jobs[id].kind == kind and jobs[id].get("building", -1) == bid:
+			return id
+	return -1
+
+
+func _tick_buildings(dt: float) -> void:
+	# Generators first, then consumers by power priority, so a power shortage stops the
+	# lowest-priority machines first (G-053).
+	var order: Array = buildings.values().filter(func(b): return b.built)
+	order.sort_custom(func(a, b):
+		var pa := 10 if building_def(a.type).get("produces", {}).has("power") else int(building_def(a.type).get("power_priority", 3))
+		var pb := 10 if building_def(b.type).get("produces", {}).has("power") else int(building_def(b.type).get("power_priority", 3))
+		return pa > pb)
+	for b in order:
+		var def := building_def(b.type)
+		var was: bool = b.running
+		if def.has("crop"):
+			_tick_crop(b, def, dt)
+			continue
+		if not def.has("produces"):
+			continue
+		b.status = ""
+		var run := _machine_wants_run(b)
+		var speed := 1.0
+		if run and def.get("operator", false):
+			var jid := _auto_job(b.id, "operate")
+			if jid == -1 or jobs[jid].workers.is_empty():
+				run = false
+				b.status = "Waiting for a Delver"
+			else:
+				var d := delver_by_id(jobs[jid].workers[0])
+				speed = Skills.work_speed(d.skills[def.get("skill", "machinery")].level) if d.has("skills") else 1.0
+				_give_xp(jobs[jid], per_sec(arch.get("activity_xp", {}).get("operate_per_min", 0)) * dt)
+		if run:
+			for r in def.get("consumes", {}):
+				if ledger.get_amount(r) < per_sec(def.consumes[r]) * dt * speed:
+					run = false
+					b.status = "Needs %s" % resource_name(r).to_lower()
+		if run:
+			for r in def.get("consumes", {}):
+				ledger.consume(r, per_sec(def.consumes[r]) * dt * speed)
+			for r in def.produces:
+				ledger.add(r, per_sec(def.produces[r]) * dt * speed, true)
+			b.status = "Running"
+		elif not b.on:
+			b.status = "Switched off"
+		b.running = run
+		if was != run:
+			building_changed.emit(b.id)
+
+
+func _tick_crop(b: Dictionary, def: Dictionary, dt: float) -> void:
+	var crop: Dictionary = def.crop
+	if not b.on:
+		b.status = "Switched off"
+		return
+	match b.crop:
+		"empty": b.status = "Waiting to be planted"
+		"ready": b.status = "Ready to harvest"
+		"growing":
+			var water := per_sec(crop.water) * dt
+			if ledger.get_amount("water") < water:
+				b.status = "Needs water"
+				return
+			ledger.consume("water", water)
+			var before: float = b.growth
+			b.growth = minf(1.0, b.growth + dt / float(crop.grow_time))
+			b.status = "Growing %d%%" % int(b.growth * 100)
+			if b.growth >= 1.0:
+				b.crop = "ready"
+			if b.crop == "ready" or int(before * 3) != int(b.growth * 3):
+				building_changed.emit(b.id)
+
+
+func crop_stage(b: Dictionary) -> String:
+	if b.crop == "ready":
+		return "ready"
+	if b.crop == "growing":
+		return "planted" if b.growth < 0.4 else "growing"
+	return ""
+
+
+func resource_name(r: String) -> String:
+	return rules.get("resource_names", {}).get(r, r.capitalize())
+
+
 # ---------------------------------------------------------------- tick
 
 func tick(dt: float) -> void:
@@ -543,21 +899,33 @@ func tick(dt: float) -> void:
 	_reach_timer -= dt
 	if _reach_timer <= 0.0:
 		_reach_timer = 1.0
+		_update_auto_jobs()
 		update_reachability()
 	_tick_shift(dt)
 	_tick_buildings(dt)
-	ledger.consume("oxygen", float(rules.delver.oxygen_use) * delvers.size() * dt)
+	ledger.consume("oxygen", per_sec(rules.delver.oxygen_use) * delvers.size() * dt)
+	ledger.tick_rates(dt)
 	for d in delvers:
+		_tick_needs(d, dt)
 		_tick_delver(d, dt)
 	for id in jobs.keys():
 		if jobs.has(id):
 			var j: Dictionary = jobs[id]
+			if j.kind == "operate":
+				continue
 			j.blocked = _job_blocked(j) or _build_waiting(j)
 			if j.blocked or j.workers.is_empty():
 				continue
-			j.progress += dt * j.workers.size()  # several Delvers on one job = faster (G-025)
+			var skill := _job_skill(j)
+			for wid in j.workers:
+				var d := delver_by_id(wid)
+				j.progress += dt * Skills.work_speed(d.skills[skill].level) * _o2_factor()
 			if j.progress >= j.time:
 				_complete_job(j)
+
+
+func _o2_factor() -> float:
+	return 0.5 if ledger.get_amount("oxygen") <= 0.0 else 1.0
 
 
 func _tick_shift(dt: float) -> void:
@@ -567,53 +935,182 @@ func _tick_shift(dt: float) -> void:
 	if not resting and shift_time >= length - rest:
 		resting = true
 		for d in delvers:
-			_release(d)
-			_go_to_bed(d)
+			if d.state in ["idle", "to_job", "working", "to_bed"]:
+				_release(d)
+				_go_to_bed(d)
+		_update_auto_jobs()
 		shift_phase_changed.emit(true)
+		shift_ended.emit(_make_summary())
 	elif shift_time >= length:
 		shift_time = 0.0
 		shift_number += 1
 		resting = false
+		events = []
+		_shift_start_amounts = ledger.amounts.duplicate()
 		for d in delvers:
 			_wake(d)
 		shift_phase_changed.emit(false)
 
 
-func _tick_buildings(dt: float) -> void:
-	for b in buildings.values():
-		if not b.built:
-			continue
-		var def: Dictionary = building_def(b.type)
-		if def.has("produces"):
-			var ok := true
-			for r in def.get("consumes", {}):
-				if ledger.get_amount(r) < float(def.consumes[r]) * dt:
-					ok = false
-			b.active = ok
-			if ok:
-				for r in def.get("consumes", {}):
-					ledger.consume(r, float(def.consumes[r]) * dt)
-				for r in def.produces:
-					ledger.add(r, float(def.produces[r]) * dt)
+func _make_summary() -> Dictionary:
+	## Shift Summary (design §4): resource changes, Delver condition, events, recruits.
+	var changes := {}
+	for r in ledger.amounts:
+		var diff: float = ledger.get_amount(r) - float(_shift_start_amounts.get(r, 0.0))
+		if absf(diff) >= 0.5:
+			changes[r] = diff
+	recruit_offer = []
+	var every := int(rules.shift.get("recruit_every", 5))
+	if every > 0 and shift_number % every == 0 and arch.has("archetypes"):
+		var kinds: Array = arch.archetypes.keys()
+		kinds.shuffle()
+		for k in kinds.slice(0, 3):
+			recruit_offer.append(new_profile(k))
+	return {"shift": shift_number, "changes": changes, "events": events.duplicate(),
+		"recruits": recruit_offer}
 
+
+func accept_recruit(i: int) -> void:
+	## The chosen recruit walks out of the elevator (G-063).
+	if i >= 0 and i < recruit_offer.size():
+		var p: Dictionary = recruit_offer[i]
+		add_delver_profile(p, elevator_door())
+		_log("%s the %s joined the colony" % [p.name, archetype_name(p.kind)])
+		if resting:
+			_go_to_bed(delvers[-1])
+	recruit_offer = []
+
+
+# ---------------------------------------------------------------- needs (G-049, G-050)
+
+func _tick_needs(d: Dictionary, dt: float) -> void:
+	var N: Dictionary = rules.needs
+	var asleep: bool = d.state == "sleeping" or d.state == "collapsed"
+	if not asleep:
+		for n in ["hunger", "toilet", "hygiene", "energy"]:
+			d.needs[n] = maxf(0.0, d.needs[n] - per_sec(N[n].drain) * dt)  # frozen during sleep
+	else:
+		var regen: float = N.energy.bed_regen if d.in_bed != -1 else N.energy.floor_regen
+		d.needs.energy = minf(100.0, d.needs.energy + per_sec(regen) * dt)
+	var h: Dictionary = N.health
+	var no_o2 := ledger.get_amount("oxygen") <= 0.0
+	if no_o2:
+		d.needs.health -= per_sec(h.no_oxygen_loss) * dt
+	if d.needs.hunger <= 0.0:
+		d.needs.health -= per_sec(h.starving_loss) * dt
+	if not no_o2 and d.needs.hunger > 0.0:
+		var gain: float = h.bed_regen if d.in_bed != -1 else h.regen
+		d.needs.health = minf(100.0, d.needs.health + per_sec(gain) * dt)
+	d.needs.health = maxf(0.0, d.needs.health)
+	if d.needs.health <= 0.0 and d.state != "collapsed" and not d.hidden:
+		_release(d)
+		d.moving = false
+		d.path = []
+		d.state = "collapsed"
+		_log("%s collapsed" % d.name)
+	elif d.state == "collapsed" and d.needs.health >= 30.0:
+		d.state = "idle"
+
+
+func _need_due(d: Dictionary, level: String) -> String:
+	## First need (in priority order) below the threshold that can be dealt with now.
+	d.warn = ""
+	for n in rules.needs.order:
+		if d.needs[n] >= float(rules.needs[n][level]):
+			continue
+		match n:
+			"health":
+				return n
+			"toilet":
+				if _free_facility("toilet") != -1:
+					return n
+				d.warn = "No toilet"
+				if d.needs.toilet <= 0.0:  # an accident: relief, but filthy (G-050 warning)
+					d.needs.toilet = 100.0
+					d.needs.hygiene = maxf(0.0, d.needs.hygiene - 40.0)
+			"hunger":
+				if _food_available() != "":
+					return n
+				d.warn = "No food"
+			"hygiene":
+				if _free_facility("wash") != -1 and ledger.get_amount("water") >= float(rules.delver.wash_water):
+					return n
+				d.warn = "Can't wash"
+			"energy":
+				return n
+	return ""
+
+
+func _food_available() -> String:
+	for f in ["meal", "ration", "raw_mushroom"]:
+		if ledger.get_amount(f) >= 1.0:
+			return f
+	return ""
+
+
+func _free_facility(use: String) -> int:
+	for b in buildings.values():
+		if b.built and b.on and building_def(b.type).get("use", "") == use and b.occupant == -1:
+			return b.id
+	return -1
+
+
+func _meet_need(d: Dictionary, n: String) -> bool:
+	match n:
+		"health":
+			return _go_to_bed(d, "recover")
+		"energy":
+			return _go_to_bed(d, "recover")
+		"hunger":
+			var f := _food_available()
+			if f == "":
+				return false
+			ledger.consume(f, 1.0)
+			d.needs.hunger = minf(100.0, d.needs.hunger + float(rules.food[f]))
+			d.state = "eating"
+			d.busy_time = float(rules.delver.eat_time)
+			return true
+		"toilet":
+			return _go_use(d, "toilet")
+		"hygiene":
+			return _go_use(d, "wash")
+	return false
+
+
+# ---------------------------------------------------------------- delver behaviour
 
 func _tick_delver(d: Dictionary, dt: float) -> void:
 	if d.moving:
 		_step_move(d, dt)
 		return
+	if d.state in ["to_job", "working"]:
+		d.check -= dt
+		if d.check <= 0.0:
+			d.check = 1.0
+			var urgent := _need_due(d, "urgent")
+			if urgent != "":
+				d.resume_job = d.job  # dropped for an urgent need; picked up again afterwards
+				_release(d)
+				if not _meet_need(d, urgent):
+					d.state = "idle"
+				return
 	match d.state:
 		"idle":
 			d.facing = "towards"
 			if resting:
-				_go_to_bed(d)  # missed the start of rest (e.g. was on the toilet): rest now
+				_go_to_bed(d)  # missed the start of rest (e.g. was on the toilet): rest now (G-044)
 				return
-			d.toilet_need -= dt
 			d.think -= dt
 			if d.think > 0.0:
 				return
 			d.think = 0.5
-			if d.toilet_need <= 0.0 and _go_to_toilet(d):
+			var due := _need_due(d, "soon")
+			if due != "" and _meet_need(d, due):
 				return
+			if d.resume_job != -1 and jobs.has(d.resume_job) and _try_job(d, d.resume_job):
+				d.resume_job = -1
+				return
+			d.resume_job = -1
 			_find_work(d)
 		"to_job":
 			if not jobs.has(d.job):
@@ -628,26 +1125,37 @@ func _tick_delver(d: Dictionary, dt: float) -> void:
 				_release(d)
 			else:
 				d.facing = _work_facing(d, jobs[d.job])
-		"to_toilet":
+		"to_use":
 			var b: Dictionary = buildings.get(d.target_building, {})
 			if b.is_empty() or b.occupant != -1:
-				_release(d)
+				d.state = "idle"
+				d.target_building = -1
 			else:
 				b.occupant = d.id
-				d.hidden = true
-				d.busy_time = float(rules.delver.toilet_time)
-				d.state = "on_toilet"
+				d.state = "using"
+				d.facing = "away"
+				d.hidden = d.use == "toilet"
+				d.busy_time = float(rules.delver.toilet_time if d.use == "toilet" else rules.delver.wash_time)
 				building_changed.emit(b.id)
-		"on_toilet":
+		"using":
 			d.busy_time -= dt
 			if d.busy_time <= 0.0:
 				var b: Dictionary = buildings.get(d.target_building, {})
 				if not b.is_empty():
 					b.occupant = -1
 					building_changed.emit(b.id)
+				if d.use == "toilet":
+					d.needs.toilet = 100.0
+				elif d.use == "wash":
+					ledger.consume("water", float(rules.delver.wash_water))
+					d.needs.hygiene = 100.0
 				d.hidden = false
-				d.toilet_need = float(rules.delver.toilet_interval) * randf_range(0.8, 1.2)
 				d.target_building = -1
+				d.use = ""
+				d.state = "idle"
+		"eating":
+			d.busy_time -= dt
+			if d.busy_time <= 0.0:
 				d.state = "idle"
 		"to_bed":
 			var b: Dictionary = buildings.get(d.target_building, {})
@@ -657,6 +1165,29 @@ func _tick_delver(d: Dictionary, dt: float) -> void:
 				b.sleeper = d.id
 				d.in_bed = b.id
 				d.state = "sleeping"
+		"sleeping":
+			# Outside the rest period, a Delver resting to recover gets up once recovered.
+			if not resting and d.needs.energy >= 60.0 and d.needs.health >= 70.0:
+				_wake(d)
+
+
+func _try_job(d: Dictionary, id: int) -> bool:
+	var j: Dictionary = jobs[id]
+	if j.claimed.size() >= _max_workers(j) or _build_waiting(j):
+		return false
+	var search := bfs(d.cell)
+	var s := _best_stand(search, j)
+	if s.x < 0:
+		return false
+	_claim(d, id, path_to(search, s))
+	return true
+
+
+func _claim(d: Dictionary, id: int, path: Array) -> void:
+	d.job = id
+	jobs[id].claimed.append(d.id)
+	d.state = "to_job"
+	_walk(d, path)
 
 
 func _step_move(d: Dictionary, dt: float) -> void:
@@ -693,8 +1224,8 @@ func _start_segment(d: Dictionary) -> void:
 
 func _work_facing(d: Dictionary, j: Dictionary) -> String:
 	## Face the wall being dug or the ladder/floor being built; face away only at machines
-	## or when the work is straight above.
-	if j.kind != "dig" and j.what in building_defs:
+	## or when the work is straight above (G-043).
+	if j.kind != "dig" and building_defs.has(j.get("what", "")):
 		return "away"
 	var dx: int = j.cell.x - d.cell.x
 	if dx > 0:
@@ -714,36 +1245,38 @@ func _walk(d: Dictionary, path: Array) -> void:
 
 
 func _find_work(d: Dictionary) -> void:
+	## Highest priority first, then nearest; a Delver prefers work matching their skills (G-051).
 	if jobs.is_empty():
 		return
 	var search := bfs(d.cell)
 	var best_job := -1
 	var best_cell := Vector2i.ZERO
-	var best_dist := 1 << 30
+	var best_score := INF
 	for id in jobs:
 		var j: Dictionary = jobs[id]
-		if _build_waiting(j):
+		if _build_waiting(j) or j.claimed.size() >= _max_workers(j):
 			continue
 		var s := _best_stand(search, j)
-		if s.x >= 0 and search.dist[s] < best_dist:
-			best_dist = search.dist[s]
+		if s.x < 0:
+			continue
+		var lvl: int = d.skills[_job_skill(j)].level if d.has("skills") and d.skills.has(_job_skill(j)) else 1
+		var score: float = -int(j.priority) * 1000.0 + float(search.dist[s]) - lvl * 0.6
+		if score < best_score:
+			best_score = score
 			best_job = id
 			best_cell = s
 	if best_job == -1:
 		return
-	d.job = best_job
-	d.state = "to_job"
-	_walk(d, path_to(search, best_cell))
+	_claim(d, best_job, path_to(search, best_cell))
 
 
 func _best_stand(search: Dictionary, j: Dictionary) -> Vector2i:
 	## Closest cell in this search from which the job can be worked, or (-1, -1).
-	var reach := int(rules.delver.reach)
 	var best := Vector2i(-1, -1)
 	var best_dist := 1 << 30
 	for t in _job_cells(j):
-		for oy in range(-reach, reach + 1):
-			for ox in range(-reach, reach + 1):
+		for oy in range(-2, 3):
+			for ox in range(-1, 2):
 				var s: Vector2i = t + Vector2i(ox, oy)
 				if search.dist.has(s) and _can_work_from(s, j) and search.dist[s] < best_dist:
 					best_dist = search.dist[s]
@@ -752,9 +1285,8 @@ func _best_stand(search: Dictionary, j: Dictionary) -> Vector2i:
 
 
 func update_reachability() -> void:
-	## G-032 alert, checked against the *planned* map: queued digs count as dug and queued
-	## ladders as built, so a job that will be reachable once earlier work is done is not flagged.
-	## Checked from every Delver, busy or not, so the flags never go stale.
+	## G-045: judged on the planned map (queued digs count as dug, queued ladders as built),
+	## from every Delver, so a job waiting on earlier work is not flagged.
 	var real_m := materials
 	var real_l := ladders
 	var plan_m := materials.duplicate()
@@ -783,23 +1315,25 @@ func update_reachability() -> void:
 	_nav_dirty = true
 
 
-func _go_to_toilet(d: Dictionary) -> bool:
+func _go_use(d: Dictionary, use: String) -> bool:
 	var search := bfs(d.cell)
 	for b in buildings.values():
-		if b.type == "toilet" and b.built and b.occupant == -1:
-			var spot := Vector2i(b.x, b.y)
-			if search.dist.has(spot) or d.cell == spot:
-				d.target_building = b.id
-				d.state = "to_toilet"
-				_walk(d, path_to(search, spot))
-				return true
+		if b.built and b.on and building_def(b.type).get("use", "") == use and b.occupant == -1:
+			for spot in building_cells(b):
+				if spot.y == b.y and (search.dist.has(spot) or d.cell == spot):
+					d.target_building = b.id
+					d.use = use
+					d.state = "to_use"
+					_walk(d, path_to(search, spot))
+					return true
 	return false
 
 
-func _go_to_bed(d: Dictionary) -> void:
+func _go_to_bed(d: Dictionary, reason: String = "rest") -> bool:
 	## G-036: nearest free reachable bed, otherwise sleep where you stand.
-	if d.hidden:
-		return
+	if d.hidden or d.state == "collapsed":
+		return false
+	d.use = reason
 	var search := bfs(d.cell)
 	var best := -1
 	var best_dist := 1 << 30
@@ -812,10 +1346,11 @@ func _go_to_bed(d: Dictionary) -> void:
 				best = b.id
 	if best == -1:
 		_sleep_here(d)
-		return
+		return true
 	d.target_building = best
 	d.state = "to_bed"
 	_walk(d, path_to(search, Vector2i(buildings[best].x, buildings[best].y)))
+	return true
 
 
 func _bed_claimed(id: int) -> bool:
@@ -838,6 +1373,7 @@ func _wake(d: Dictionary) -> void:
 		d.in_bed = -1
 		d.target_building = -1
 		d.state = "idle"
+		d.use = ""
 		d.moving = false
 		d.path = []
 
@@ -845,6 +1381,74 @@ func _wake(d: Dictionary) -> void:
 func _release(d: Dictionary) -> void:
 	if d.job != -1 and jobs.has(d.job):
 		jobs[d.job].workers.erase(d.id)
+		jobs[d.job].claimed.erase(d.id)
 	d.job = -1
 	if d.state in ["to_job", "working"]:
 		d.state = "idle"
+
+
+# ---------------------------------------------------------------- save / load (G-054)
+
+func to_save() -> Dictionary:
+	var ds: Array = []
+	for d in delvers:
+		var c: Dictionary = d.duplicate(true)
+		c.path = []
+		c.moving = false
+		c.pos = Vector2(c.cell)
+		c.from = Vector2(c.cell)
+		c.job = -1
+		if c.state in ["to_job", "working", "to_use", "to_bed"]:
+			c.state = "idle"
+		if c.state == "using":
+			c.state = "idle"
+			c.hidden = false
+		ds.append(c)
+	var bs: Dictionary = buildings.duplicate(true)
+	for b in bs.values():
+		b.occupant = -1
+		b.sleeper = -1
+	var js: Dictionary = {}
+	for id in jobs:
+		if not jobs[id].kind in AUTO_JOBS:
+			var j: Dictionary = jobs[id].duplicate(true)
+			j.workers = []
+			j.claimed = []
+			js[id] = j
+	return {"version": SAVE_VERSION, "saved_utc": Time.get_datetime_string_from_system(true),
+		"seed": int(rules.world.seed), "width": width, "height": height,
+		"materials": materials, "ladders": ladders, "springs": springs,
+		"buildings": bs, "jobs": js, "delvers": ds, "amounts": ledger.amounts.duplicate(),
+		"next_id": _next_id, "game_time": game_time, "shift_number": shift_number,
+		"shift_time": shift_time, "resting": resting, "events": events,
+		"shift_start_amounts": _shift_start_amounts}
+
+
+func from_save(s: Dictionary) -> bool:
+	if int(s.get("version", 0)) != SAVE_VERSION or int(s.width) != width or int(s.height) != height:
+		return false  # migrations go here when the version changes
+	materials = s.materials
+	ladders = s.ladders
+	springs = s.springs
+	buildings = s.buildings
+	jobs = s.jobs
+	delvers = s.delvers
+	for d in delvers:
+		if d.state == "sleeping":
+			d.in_bed = -1
+	_next_id = int(s.next_id)
+	game_time = float(s.game_time)
+	shift_number = int(s.shift_number)
+	shift_time = float(s.shift_time)
+	resting = bool(s.resting)
+	events = s.get("events", [])
+	_shift_start_amounts = s.get("shift_start_amounts", {})
+	building_at.fill(-1)
+	for b in buildings.values():
+		for c in building_cells(b):
+			building_at[idx(c)] = b.id
+	_recompute_capacity()
+	for r in s.amounts:
+		ledger.amounts[r] = float(s.amounts[r])
+	_nav_dirty = true
+	return true

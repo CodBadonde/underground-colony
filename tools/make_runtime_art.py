@@ -73,39 +73,84 @@ def fit(im, box_w, box_h):
     s = min(box_w / im.width, box_h / im.height)
     return im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
 
+def split_grid(rel, names):
+    """Split an icon sheet into items by transparent gaps (rows, then columns)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from split_ui_sheet import runs
+    im = Image.open(os.path.join(SRC, rel)).convert("RGBA")
+    a = np.array(im)[:, :, 3] > 20
+    boxes = []
+    for y0, y1 in runs(a.any(axis=1)):
+        for x0, x1 in runs(a[y0:y1].any(axis=0)):
+            boxes.append(bbox_crop(im.crop((x0, y0, x1, y1))))
+    if len(boxes) != len(names):
+        sys.exit(f"{rel}: expected {len(names)} items, found {len(boxes)}")
+    return dict(zip(names, boxes))
+
+def fit_height(im, h):
+    return im.resize((max(1, round(im.width * h / im.height)), h), Image.LANCZOS)
+
+ARCHETYPES = ["miner", "builder", "farmer", "scientist", "mechanic", "cook", "medic", "survivor",
+              "explorer", "rancher", "electrician", "botanist"]
+
 def main():
-    # Terrain sheets: 4096x3072 (512 px tiles) -> 2048x1536 (256 px tiles)
-    for mat in ("mud", "copper", "algae"):
-        im = Image.open(os.path.join(SRC, "tilesets", mat, f"{mat}_sheet.png")).convert("RGBA")
-        save(im.resize((8 * TILE, 6 * TILE), Image.LANCZOS), f"tiles/{mat}.png")
-    # Characters: 1.5 tiles tall
-    h = int(1.5 * TILE)
-    t, a = split_views("characters/miner/miner_towards_away.png")
-    w_, e = split_views("characters/miner/miner_west_east.png")
-    for name, im in (("towards", t), ("away", a), ("west", w_), ("east", e)):
-        save(fit(im, 10 * TILE, h), f"characters/miner_{name}.png")
-    t, a, e = split_views("characters/builder/builder_towards_away_east.png")
-    for name, im in (("towards", t), ("away", a), ("east", e)):
-        save(fit(im, 10 * TILE, h), f"characters/builder_{name}.png")
-    save(fit(e, 10 * TILE, h).transpose(Image.FLIP_LEFT_RIGHT), "characters/builder_west.png")
-    # Buildings: fitted into their draw box (tiles) from buildings.json
+    with open(os.path.join(ROOT, "game", "data", "game_rules.json")) as f:
+        rules = json.load(f)
     with open(os.path.join(ROOT, "game", "data", "buildings.json")) as f:
         buildings = json.load(f)
+    # Terrain sheets: 4096x3072 (512 px tiles) -> 2048x1536 (256 px tiles)
+    for mat in rules["materials"]:
+        im = Image.open(os.path.join(SRC, "tilesets", mat, f"{mat}_sheet.png")).convert("RGBA")
+        save(im.resize((8 * TILE, 6 * TILE), Image.LANCZOS), f"tiles/{mat}.png")
+    # Characters: 1.5 tiles tall. West = east flipped, except the miner who has his own west view.
+    h = int(1.5 * TILE)
+    for kind in ARCHETYPES:
+        if kind == "miner":
+            t, a = split_views("characters/miner/miner_towards_away.png")
+            w_, e = split_views("characters/miner/miner_west_east.png")
+        else:
+            t, a, e = split_views(f"characters/{kind}/{kind}_towards_away_east.png")
+            w_ = e.transpose(Image.FLIP_LEFT_RIGHT)
+        for name, im in (("towards", t), ("away", a), ("west", w_), ("east", e)):
+            save(fit_height(im, h), f"characters/{kind}_{name}.png")
+    # Buildings: fitted into their draw box (tiles). One scale for all states and frames of a
+    # building so swapping images never resizes it.
     for key, b in buildings.items():
-        # One scale for all states so swapping states (e.g. toilet door) doesn't resize the art.
-        ims = {state: load_art(rel) for state, rel in b["art"].items()}
+        if key.startswith("_"):
+            continue
+        ims = {}
+        for state, rel in b["art"].items():
+            if isinstance(rel, list):
+                for i, r in enumerate(rel, start=1):
+                    ims[f"{state}_{i}"] = load_art(r)
+            else:
+                ims[state] = load_art(rel)
         bw, bh = b["draw"][0] * TILE, b["draw"][1] * TILE
         s = min(min(bw / im.width, bh / im.height) for im in ims.values())
         for state, im in ims.items():
             out = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
             save(out, f"buildings/{key}_{state}.png")
-    # Basic pieces, UI, effects
+    # Extras drawn by the world view
+    save(fit(load_art("buildings/water_spring/water_spring.png"), TILE * 1.3, TILE * 0.9), "buildings/water_spring.png")
+    for stage in ("planted", "growing", "ready"):
+        save(fit_height(load_art(f"buildings/planter/mushroom_{stage}.png"), int(TILE * 0.9)), f"buildings/mushroom_{stage}.png")
     save(load_art("buildings/basic/ladder.png").resize((TILE * 96 // 124, TILE), Image.LANCZOS), "buildings/ladder.png")
     save(load_art("buildings/basic/floor_built.png").resize((TILE, TILE), Image.LANCZOS), "buildings/floor_built.png")
+    # UI
     for sub in ("ui/buttons", "ui/resources", "ui/alerts", "effects/smoke"):
         for fn in sorted(os.listdir(os.path.join(SRC, sub))):
             if fn.endswith(".png"):
                 save(Image.open(os.path.join(SRC, sub, fn)).convert("RGBA"), f"{sub.split('/')[-1]}/{fn}")
+    icons = split_grid("source_sheets/ui_icons_2026-12-19.png",
+                       ["res_coal", "res_power", "res_raw_mushroom", "res_meal", "res_ration",
+                        "need_hunger", "need_toilet", "need_hygiene", "need_energy", "need_health"])
+    icons.update(split_grid("source_sheets/ui_warnings_2026-12-19.png",
+                            ["warn_oxygen", "warn_food", "warn_water", "warn_power", "warn_off", "btn_switch"]))
+    for name, im in icons.items():
+        folder = {"res": "resources", "nee": "needs", "war": "alerts", "btn": "buttons"}[name[:3]]
+        save(fit(im, 160, 160), f"{folder}/{name}.png")
+    panel = Image.open(os.path.join(SRC, "ui/panels/panel_frame.png")).convert("RGBA")
+    save(bbox_crop(panel), "ui/panel_frame.png")
     print("runtime art written to", OUT)
 
 if __name__ == "__main__":

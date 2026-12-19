@@ -1,17 +1,40 @@
 {
-  "_note": "Placeholder numbers for the first playtest. Rates are per game second (1x speed = real time).",
+  "_note": "Placeholder numbers. All rates are per GAME MINUTE (G-047). 1 Shift = 4 game minutes at 1x.",
   "materials": {
-    "mud":    {"id": 1, "sheet": "res://art/tiles/mud.png",    "dig_time": 3.0, "yields": {"dirt": 10, "water": 2}},
-    "copper": {"id": 2, "sheet": "res://art/tiles/copper.png", "dig_time": 4.5, "yields": {"stone": 10, "copper": 2}},
-    "algae":  {"id": 3, "sheet": "res://art/tiles/algae.png",  "dig_time": 3.0, "yields": {"dirt": 5, "algae": 5}}
+    "mud":          {"id": 1, "name": "Mud",          "dig_time": 3.0, "yields": {"dirt": 10}},
+    "copper":       {"id": 2, "name": "Copper ore",   "dig_time": 4.5, "yields": {"stone": 8, "copper": 3}},
+    "algae":        {"id": 3, "name": "Algae",        "dig_time": 3.0, "yields": {"dirt": 4, "algae": 6}},
+    "coal":         {"id": 4, "name": "Coal",         "dig_time": 4.0, "yields": {"stone": 4, "coal": 6}},
+    "iron":         {"id": 5, "name": "Iron ore",     "dig_time": 5.0, "yields": {"stone": 6, "iron_ore": 4}},
+    "silver":       {"id": 6, "name": "Silver ore",   "dig_time": 5.5, "yields": {"stone": 6, "silver_ore": 3}},
+    "fossil":       {"id": 7, "name": "Fossil rock",  "dig_time": 4.0, "yields": {"stone": 6, "lime": 4}},
+    "sand":         {"id": 8, "name": "Sand",         "dig_time": 2.0, "yields": {"sand": 10}},
+    "rare_mineral": {"id": 9, "name": "Rare mineral", "dig_time": 7.0, "yields": {"stone": 4, "rare_mineral": 2}}
   },
   "built_floor": {"cost": {"basic": 10}, "build_time": 2.0, "dig_time": 2.0, "yields": {"stone": 5}},
   "ladder": {"cost": {"basic": 5}, "build_time": 1.5},
   "basic_resources": ["dirt", "stone"],
-  "resources": ["dirt", "stone", "water", "copper", "algae", "oxygen"],
-  "start_inventory": {"dirt": 60, "stone": 60, "water": 0, "copper": 0, "algae": 0, "oxygen": 600},
-  "capacity": {"oxygen": 1000},
-  "delver": {"walk_speed": 2.5, "oxygen_use": 0.25, "toilet_interval": 150.0, "toilet_time": 8.0, "reach": 2},
-  "shift": {"length": 240.0, "rest": 60.0},
-  "world": {"width": 60, "height": 36, "seed": 12345}
+  "resources": ["dirt", "stone", "copper", "coal", "algae", "iron_ore", "silver_ore", "lime", "sand", "rare_mineral",
+    "water", "raw_mushroom", "meal", "ration", "power", "oxygen"],
+  "resource_names": {"iron_ore": "Iron ore", "silver_ore": "Silver ore", "raw_mushroom": "Raw mushrooms",
+    "meal": "Cooked meals", "ration": "Emergency rations", "rare_mineral": "Rare mineral"},
+  "start_inventory": {"dirt": 80, "stone": 80, "ration": 20, "water": 60, "oxygen": 600},
+  "capacity": {"oxygen": 1000, "water": 300, "power": 60, "raw_mushroom": 40, "meal": 40, "ration": 40},
+  "food": {"meal": 70, "ration": 50, "raw_mushroom": 30},
+  "delver": {
+    "walk_speed": 2.5, "oxygen_use": 15.0, "reach_x": 1, "reach_up": 2, "reach_down": 1, "max_workers": 2,
+    "eat_time": 4.0, "toilet_time": 8.0, "wash_time": 6.0, "wash_water": 5.0
+  },
+  "needs": {
+    "_note": "Bars run 0-100 (100 = fine). drain per game minute while awake; soon = go when free; urgent = drop the job (G-050).",
+    "order": ["health", "toilet", "hunger", "hygiene", "energy"],
+    "hunger":  {"name": "Hunger",  "drain": 20.0, "soon": 40, "urgent": 15},
+    "toilet":  {"name": "Toilet",  "drain": 25.0, "soon": 35, "urgent": 10},
+    "hygiene": {"name": "Washing", "drain": 10.0, "soon": 40, "urgent": 15},
+    "energy":  {"name": "Sleep",   "drain": 12.0, "soon": 10, "urgent": 5, "bed_regen": 100.0, "floor_regen": 50.0},
+    "health":  {"name": "Health",  "soon": 40, "urgent": 25, "regen": 3.0, "bed_regen": 15.0,
+                "no_oxygen_loss": 10.0, "starving_loss": 5.0}
+  },
+  "shift": {"length": 240.0, "rest": 60.0, "recruit_every": 5},
+  "world": {"width": 64, "height": 40, "seed": 12345}
 }

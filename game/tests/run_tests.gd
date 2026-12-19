@@ -98,8 +98,8 @@ func test_dig_safety_and_reach() -> void:
 	check(w.queue_dig(Vector2i(10, 6)) == "", "dig queued")
 	var j: Dictionary = w.jobs.values()[0]
 	check(not w._can_work_from(Vector2i(10, 5), j), "never dig the tile you stand on")
-	check(w._can_work_from(Vector2i(8, 5), j), "can dig from two tiles away")
-	check(not w._can_work_from(Vector2i(7, 5), j), "cannot dig from three tiles away")
+	check(w._can_work_from(Vector2i(9, 5), j), "can dig the floor tile diagonally next to you")
+	check(not w._can_work_from(Vector2i(8, 5), j), "cannot dig two tiles away (3 x 4 reach, G-056)")
 	check(w.queue_dig(Vector2i(0, 6)) != "", "world edge cannot be dug")
 
 
@@ -168,13 +168,14 @@ func test_rest_after_toilet() -> void:
 	var w := make_world()
 	w.add_delver("T", "miner", Vector2i(5, 5))
 	var d: Dictionary = w.delvers[0]
-	d.state = "on_toilet"
+	d.state = "using"
+	d.use = "toilet"
 	d.hidden = true
 	d.busy_time = 30.0
 	w.shift_time = float(w.rules.shift.length) - float(w.rules.shift.rest) - 1.0
 	for i in 40:
 		w.tick(0.1)
-	check(w.resting and d.state == "on_toilet", "rest starts while on the toilet")
+	check(w.resting and d.state == "using", "rest starts while on the toilet")
 	for i in 300:
 		w.tick(0.1)
 	check(d.state == "sleeping" or d.state == "to_bed", "goes to rest after the toilet")
@@ -214,3 +215,132 @@ func test_face_the_wall() -> void:
 	for i in 20:
 		w.tick(0.1)
 	check(d.state == "working" and d.facing == "east", "faces east when digging a wall to the east")
+
+
+func test_reach_whole_body() -> void:
+	var w := make_world()
+	w.queue_dig(Vector2i(11, 3))  # one above the head, one to the right
+	var j: Dictionary = w.jobs.values()[0]
+	check(w._can_work_from(Vector2i(10, 5), j), "reach one tile above the head (G-057)")
+	check(not w._can_work_from(Vector2i(10, 6 - 0), j), "not two above the head")
+
+
+func test_stairs_jump_up() -> void:
+	## #12: in a 2-high tunnel, jump up into a 2-high space dug one up and to the side.
+	var w := make_world()
+	for x in range(2, 18):
+		w.materials[w.idx(Vector2i(x, 4))] = 0
+	for x in range(11, 18):
+		w.materials[w.idx(Vector2i(x, 5))] = 1  # step up at x = 11: tunnel floor now row 4
+		w.materials[w.idx(Vector2i(x, 3))] = 0
+	w._nav_dirty = true
+	var s := w.bfs(Vector2i(3, 5))
+	check(s.dist.has(Vector2i(11, 4)), "jumps up a step into a dug 2-high space with a roof overhead")
+
+
+func test_gap_jump_over_ladder() -> void:
+	## #13: a one-tile gap can be jumped even with a ladder in it.
+	var w := make_world()
+	w.materials[w.idx(Vector2i(8, 6))] = 0
+	w.materials[w.idx(Vector2i(8, 7))] = 0
+	w.materials[w.idx(Vector2i(8, 8))] = 0
+	w.ladders[w.idx(Vector2i(8, 7))] = 1
+	w._nav_dirty = true
+	var s := w.bfs(Vector2i(3, 5))
+	check(s.dist.has(Vector2i(12, 5)), "jumps a gap that has a ladder in it")
+
+
+func test_xp_and_levels() -> void:
+	check(is_equal_approx(Skills.xp_to_next(1), 33.8), "XP formula 25 + 8L + 0.8L^2")
+	check(is_equal_approx(Skills.work_speed(50), 2.47), "speed 247% at level 50")
+	var w := make_world()
+	var sk := Skills.make(w.arch, "miner")
+	check(sk.mining.level == 10 and sk.mining.apt == "E", "miner starts Mining 10 / Exceptional")
+	var gained := Skills.add_xp(sk, "mining", Skills.xp_to_next(10) / 1.5, w.arch)
+	check(gained == 1 and sk.mining.level == 11, "exceptional aptitude gives 1.5x XP")
+
+
+func test_eating_rations() -> void:
+	var w := make_world()
+	w.add_delver_of("cook", Vector2i(5, 5))
+	var d: Dictionary = w.delvers[0]
+	d.needs.hunger = 10.0
+	var before := w.ledger.get_amount("ration")
+	for i in 20:
+		w.tick(0.1)
+	check(w.ledger.get_amount("ration") == before - 1.0, "a hungry Delver eats one ration")
+	check(d.needs.hunger > 50.0, "hunger refilled")
+
+
+func test_hand_crank_needs_operator() -> void:
+	var w := make_world()
+	var id := w.add_building("hand_crank_generator", Vector2i(10, 5), true)
+	for i in 30:
+		w.tick(0.1)
+	check(w.ledger.get_amount("power") == 0.0, "no power without a Delver on the crank")
+	w.add_delver_of("mechanic", Vector2i(6, 5))
+	for i in 200:
+		w.tick(0.1)
+	check(w.ledger.get_amount("power") > 0.0, "a Delver works the crank and power rises")
+	check(w.buildings[id].running, "crank shows as running")
+
+
+func test_pump_needs_spring_and_tank_capacity() -> void:
+	var w := make_world()
+	w.ledger.amounts.copper = 50.0
+	check(w.can_place_building("water_pump", Vector2i(10, 5)) != "", "pump must go over a spring")
+	w.springs = [Vector2i(11, 5)]
+	check(w.can_place_building("water_pump", Vector2i(10, 5)) == "", "pump fits over a spring")
+	var cap: float = w.ledger.capacity.water
+	w.add_building("water_tank", Vector2i(3, 5), true)
+	check(w.ledger.capacity.water == cap + 1000.0, "water tank adds capacity")
+
+
+func test_grow_bed_cycle() -> void:
+	var w := make_world()
+	w.ledger.amounts.water = 100.0
+	var id := w.add_building("planter", Vector2i(10, 5), true)
+	w.add_delver_of("farmer", Vector2i(7, 5))
+	for i in 1500:
+		w.tick(0.1)
+	check(w.ledger.get_amount("raw_mushroom") >= 4.0, "planted, grown and harvested mushrooms")
+	check(w.ledger.get_amount("water") < 100.0, "growing used water")
+
+
+func test_switch_off_stops_machine() -> void:
+	var w := make_world()
+	w.ledger.amounts.algae = 10.0
+	var id := w.add_building("oxygen_generator", Vector2i(10, 5), true)
+	w.set_building_on(id, false)
+	var o2 := w.ledger.get_amount("oxygen")
+	for i in 20:
+		w.tick(0.5)
+	check(w.ledger.get_amount("oxygen") == o2 and w.ledger.get_amount("algae") == 10.0, "switched-off machine does nothing")
+
+
+func test_recruits_every_fifth_shift() -> void:
+	var w := make_world()
+	w.add_delver_of("miner", Vector2i(5, 5))
+	var offers := [0]  # lambdas capture locals by value, so use an array
+	w.shift_ended.connect(func(s): offers[0] += s.recruits.size())
+	w.shift_number = 5
+	w.shift_time = float(w.rules.shift.length) - float(w.rules.shift.rest) - 0.05
+	w.tick(0.1)
+	check(offers[0] == 3, "3 recruits offered at the end of Shift 5")
+	w.add_building("elevator", Vector2i(3, 5), true)
+	w.accept_recruit(0)
+	check(w.delvers.size() == 2, "chosen recruit joins")
+
+
+func test_save_round_trip() -> void:
+	var w := make_world()
+	w.add_delver_of("miner", Vector2i(5, 5))
+	w.queue_dig(Vector2i(7, 3))
+	w.add_building("bed", Vector2i(10, 5), true)
+	w.ledger.amounts.coal = 12.0
+	var text := var_to_str(w.to_save())
+	var w2 := make_world()
+	check(w2.from_save(str_to_var(text)), "save loads")
+	check(w2.ledger.get_amount("coal") == 12.0, "ledger restored")
+	check(w2.delvers.size() == 1 and w2.delvers[0].skills.mining.level == 10, "Delver and skills restored")
+	check(w2.building_at_cell(Vector2i(11, 5)) != -1 and w2.jobs.size() == 1, "buildings and jobs restored")
