@@ -60,6 +60,14 @@ Appendix A part N, Appendix B.
 | G-019 | The game continues in some manner while closed; expeditions continue and resolve offline, shaped by type, elapsed time and Exploration level. | §10 CONFIRMED DIRECTION |
 | G-020 | Some extractors/generators must be built on discovered deposits, water veins or geothermal sites. | §1, App. A A1, D1 |
 | G-021 | Narrative: a remotely controlled elevator delivers Delvers, notes, supplies and requests; the catastrophe is eventually revealed as a lie. Endgame: build an elevator override and send a Delver to the surface. | §13, App. A J, N |
+| G-022 | Everything runs on one tile grid; supplied 512 px tiles scale to the grid size. | Conor 2026-12-19; `specs/movement-digging-building.md` |
+| G-023 | Delvers walk on floors only, can jump a one-tile gap, and climb ladders that they build. | Conor 2026-12-19 |
+| G-024 | Reach: Delvers work up to 2 tiles left/right/up/down from where they stand (exact shape to confirm: 5 × 5 centred?). | Conor 2026-12-19 |
+| G-025 | Dig mode toggle; tap tiles to queue them; idle Delvers dig the closest reachable queued tile; several Delvers on one tile dig faster. | Conor 2026-12-19 |
+| G-026 | Buildings go on the grid in dug-out space; footprint tiles free; one floor tile (ground or built floor) under every footprint column. | Conor 2026-12-19 |
+| G-027 | Building art is supplied large and scaled to its tile footprint. | Conor 2026-12-19 |
+| G-028 | Delvers are single-image sprites (east, west, away = working, towards = idle); motion via code bounce/lean/squash; one shared smoke-cloud effect shows any work. | Conor 2026-12-19 |
+| G-029 | Rest is the last 1 minute of each 4-minute Shift at 1×. | Conor 2026-12-19 (resolves O-005) |
 
 ## Open questions
 
@@ -72,7 +80,7 @@ the master document's recommendation where it gives one.
 | O-002 | Simulation | Does simulation pause while menus are open? | Decide in stage 1. | 1 | Open |
 | O-003 | Needs | Fixed-rate consumption or discrete events (one meal per hunger cycle)? | Specify before survival balancing. | 1 | Open |
 | O-004 | Needs | Full need-priority order beyond toilet-then-food. | Specify before survival balancing. | 1 | Open |
-| O-005 | Shifts | Rest length within the 4-minute Shift; fixed point or end condition. | Propose a value in stage 1, tune in stage 5. | 1 | Open |
+| O-005 | Shifts | Rest length within the 4-minute Shift. | Resolved: last 1 minute (G-029). | 1 | Decided |
 | O-006 | Shifts | What happens if no bed is available or reachable. | Decide in stage 5. | 5 | Open |
 | O-007 | Shifts | Can the player inspect or command while the Shift Summary is open? Exact summary and recruitment controls. | Wireframe before stage 5. | 5 | Open |
 | O-008 | Tasking | Priorities, multi-task queues, reassignment, idle behaviour, conflicts. | Minimal version in stage 1. | 1 | Open |
@@ -112,4 +120,5 @@ the master document's recommendation where it gives one.
 | O-042 | Tutorial | Exact tutorial, early objectives, quest/event structure. | Starting scenario/tutorial doc. | 9 | Open |
 | O-043 | Art specification | Style, character height, animation frames, palette, UI scale. Tile source size is fixed at 512 px (D-004); on-screen size pending D-003 test. | Style prototype; technical art bible. | 0 | Open |
 | O-044 | Commercial | Monetisation, ads, analytics, privacy, cloud backend. | Decide before production architecture. | 7 | Open |
+| O-046 | Movement | Delver height (1 or 2 tiles); can Delvers drop down ledges without a ladder, and how far? | Conor. | 1 | Open |
 | O-045 | Accessibility | Colour-blind support, text scaling, touch target sizes, motion, contrast. | Include from the UI prototype. | 1 | Open |
