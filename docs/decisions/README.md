@@ -73,6 +73,7 @@ Appendix A part N, Appendix B.
 | G-033 | Dig safety: never dig the tile you stand on; a tile with anyone on it waits until clear; paths avoid tiles being dug; fallback = instant move to nearest standable tile, no fall, no damage. | Conor 2026-12-19 (chose the simplest, smoothest option) |
 | G-034 | Build safety: never complete a solid tile on an occupied tile; construction waits until clear; fallback instant move, no damage. | Conor 2026-12-19 |
 | G-035 | Ladders and basic floors cost only basic dug materials (stone/dirt); digging common tiles yields them to the central ledger. | Conor 2026-12-19 |
+| G-036 | A Delver who cannot reach a free bed at Shift end sleeps where they stand (away sprite rotated onto its side, in code) and takes a penalty (O-047). | Conor 2026-12-19 (resolves O-006) |
 | G-029 | Rest is the last 1 minute of each 4-minute Shift at 1×. | Conor 2026-12-19 (resolves O-005) |
 
 ## Open questions
@@ -87,7 +88,7 @@ the master document's recommendation where it gives one.
 | O-003 | Needs | Fixed-rate consumption or discrete events (one meal per hunger cycle)? | Specify before survival balancing. | 1 | Open |
 | O-004 | Needs | Full need-priority order beyond toilet-then-food. | Specify before survival balancing. | 1 | Open |
 | O-005 | Shifts | Rest length within the 4-minute Shift. | Resolved: last 1 minute (G-029). | 1 | Decided |
-| O-006 | Shifts | What happens if no bed is available or reachable. | Decide in stage 5. | 5 | Open |
+| O-006 | Shifts | What happens if no bed is available or reachable. | Resolved by G-036. | 5 | Decided |
 | O-007 | Shifts | Can the player inspect or command while the Shift Summary is open? Exact summary and recruitment controls. | Wireframe before stage 5. | 5 | Open |
 | O-008 | Tasking | Priorities, multi-task queues, reassignment, idle behaviour, conflicts. | Minimal version in stage 1. | 1 | Open |
 | O-009 | Oxygen | Stored reserve with capacity, colony meter, or both? (Current concept: both.) | Confirm in stage 1. | 1 | Open |
@@ -127,4 +128,5 @@ the master document's recommendation where it gives one.
 | O-043 | Art specification | Style, character height, animation frames, palette, UI scale. Tile source size is fixed at 512 px (D-004); on-screen size pending D-003 test. | Style prototype; technical art bible. | 0 | Open |
 | O-044 | Commercial | Monetisation, ads, analytics, privacy, cloud backend. | Decide before production architecture. | 7 | Open |
 | O-046 | Movement | Delver height: 1 tile (provisional, Conor may revisit). | Confirm in stage 0/1 tile test. | 1 | Provisional |
+| O-047 | Needs | Penalty for sleeping without a bed. (Rec.: partial rest recovery using the existing rest need; no new comfort metric.) | Conor. | 5 | Open |
 | O-045 | Accessibility | Colour-blind support, text scaling, touch target sizes, motion, contrast. | Include from the UI prototype. | 1 | Open |

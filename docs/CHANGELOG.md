@@ -4,6 +4,7 @@ Newest first. One line per merged change: date, stage, summary, PR or commit.
 
 | Date | Stage | Change | Ref |
 | --- | --- | --- | --- |
+| 2026-12-19 | 5 | Sleeping without a bed (G-036); penalty open (O-047). | direct to main |
 | 2026-12-19 | 1 | Build safety (G-034) and basic-material ladders/floors (G-035). | direct to main |
 | 2026-12-19 | 1 | Dig safety rule: no digging under a standing Delver (G-033). | direct to main |
 | 2026-12-19 | 1 | Reach confirmed 5×5; no falling; Delver 1 tile tall (provisional); unreachable-job notification (G-030 to G-032). | direct to main |

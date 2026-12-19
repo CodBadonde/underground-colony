@@ -66,6 +66,14 @@ _Reference point when stuck: Oxygen Not Included, simplified and optimised for m
 - Working is shown by one shared animated smoke-cloud effect around the Delver, the same for
   every activity (mining, machines, building, etc.).
 
+## Sleeping without a bed (G-036, resolves O-006)
+- At Shift end each Delver paths to the nearest available bed. If there is no free bed or no
+  route to one, the Delver sleeps immediately where they stand.
+- Visual: the "away" (working) sprite rotated to lie on its side, done in code; no new art.
+- Penalty: to be chosen (O-047). Recommendation: only partial rest recovery, so the Delver
+  starts the next Shift tired, using the existing rest need rather than a new comfort metric.
+- The Shift Summary lists who slept without a bed and why (no bed / no route).
+
 ## Shift rest
 - Rest is the last **1 minute** of the 4-minute Shift at 1× (a quarter of the cycle), during
   which Delvers sleep and the Shift Summary is shown (resolves O-005).
