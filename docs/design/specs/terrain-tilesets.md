@@ -29,6 +29,12 @@ In Godot this maps to a TileSet terrain in **"Match Corners and Sides"** mode: e
 peering bits are set from its mask. The mask table means this can be done by a script
 rather than by hand for every material.
 
+## Joining rule (G-037)
+A tile's neighbour mask counts **any solid tile** as connected, whatever its material.
+Rounded edges appear only against empty space; borders between materials are straight.
+In Godot: all materials belong to one terrain set and are configured to connect to each other
+(or a custom autotile pass computes the mask from "is solid"). Back wall: flat dark colour for now.
+
 ## Materials supplied so far
 | Material | Folder | Yields when dug (placeholder, from Conor) |
 | --- | --- | --- |

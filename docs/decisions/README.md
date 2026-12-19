@@ -74,6 +74,8 @@ Appendix A part N, Appendix B.
 | G-034 | Build safety: never complete a solid tile on an occupied tile; construction waits until clear; fallback instant move, no damage. | Conor 2026-12-19 |
 | G-035 | Ladders and basic floors cost only basic dug materials (stone/dirt); digging common tiles yields them to the central ledger. | Conor 2026-12-19 |
 | G-036 | A Delver who cannot reach a free bed at Shift end sleeps where they stand (away sprite rotated onto its side, in code) and takes a penalty (O-047). | Conor 2026-12-19 (resolves O-006) |
+| G-037 | Terrain autotiling treats **every solid material as connected** (option B): edges and rounded corners appear only against empty space; borders between materials are straight. All sheets share the same edge texture so they blend. | Conor 2026-12-19 |
+| G-038 | World generation places materials in clustered bodies with a minimum size, not scattered single tiles; rarer materials appear as 1–2 tiles near the start and in larger amounts further away. Back wall is flat dark for now. | Conor 2026-12-19 (input to the world-generation spec, O-020) |
 | G-029 | Rest is the last 1 minute of each 4-minute Shift at 1×. | Conor 2026-12-19 (resolves O-005) |
 
 ## Open questions
