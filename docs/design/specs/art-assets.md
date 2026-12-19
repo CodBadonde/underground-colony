@@ -41,3 +41,11 @@ Art is scaled to fit its footprint keeping proportions, bottom-centred on the fl
 Delvers occupy **1 tile** for movement and pathfinding (O-046). Drawn at exactly 1 tile tall,
 they look small beside furniture; drawn ~1.5 tiles tall (overlapping upward into the tile
 above, purely visual) they read much better at the 10-tiles-high view. Previews of both exist.
+
+## Art requested for the first gameplay loop (Conor to make)
+Icons: square transparent PNG, 256 × 256, simple bold silhouette, no text, same outline style.
+- Buttons: dig (pickaxe), build (hammer), cancel / deconstruct, inventory (crate), pause, 1×, 2×, 4×.
+- Resources: dirt, stone, water, algae, copper, oxygen.
+- Alert: "can't reach" (warning symbol).
+Game art (sized in tiles as above): ladder (1 × 1, must tile vertically), built floor tile
+(1 × 1, may reuse the terrain edge style), smoke-cloud work effect (4–6 frames).
