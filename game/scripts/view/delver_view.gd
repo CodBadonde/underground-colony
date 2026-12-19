@@ -15,6 +15,7 @@ var _sfx := AudioStreamPlayer2D.new()
 var _sfx_timer := 0.0
 static var _clinks: Array = []
 static var _knocks: Array = []
+const SMOKE_JOBS := ["dig", "build", "deconstruct", "plant", "harvest"]
 var _spread := 0.0  # sideways nudge so Delvers sharing a tile don't hide each other
 
 
@@ -57,9 +58,19 @@ func _process(dt: float) -> void:
 	sprite.rotation = 0.0
 	sprite.scale = Vector2.ONE
 	var offset := Vector2(0, -h / 2.0)
+	sprite.modulate = Color.WHITE
 	if d.state == "sleeping":
 		_draw_sleeping(feet)
 		smoke.visible = false
+		return
+	if d.state == "collapsed":
+		# Lying flat where they fell, tinted red until health recovers (G-049).
+		smoke.visible = false
+		sprite.texture = tex.towards
+		sprite.rotation = PI / 2.0
+		sprite.modulate = Color(1.0, 0.6, 0.6)
+		position = feet
+		sprite.position = Vector2(0, -float(tex.towards.get_width()) / 2.0)
 		return
 	if d.moving:
 		var bounce := absf(sin(_t * 12.0))
@@ -71,9 +82,12 @@ func _process(dt: float) -> void:
 			sprite.rotation = -0.07
 		if d.jump:
 			offset.y -= sin(d.move_t * PI) * 110.0
+	elif d.state == "eating":
+		sprite.texture = tex.towards
+		offset.y -= absf(sin(_t * 6.0)) * 6.0  # chewing bob
 	else:
 		sprite.scale = Vector2(1.0, 1.0 + 0.012 * sin(_t * 2.5))  # idle breathing
-	var working: bool = d.state == "working"
+	var working: bool = d.state == "working" and _job_kind() in SMOKE_JOBS
 	_tick_sound(dt, working)
 	smoke.visible = working
 	if working and not smoke.is_playing():
@@ -84,6 +98,10 @@ func _process(dt: float) -> void:
 	_spread = lerpf(_spread, want, minf(1.0, dt * 6.0))
 	position = feet + Vector2(_spread, 0)
 	sprite.position = offset
+
+
+func _job_kind() -> String:
+	return String(sim.jobs[d.job].kind) if sim.jobs.has(d.job) else ""
 
 
 func _share_offset() -> float:
@@ -124,7 +142,10 @@ func _tick_sound(dt: float, working: bool) -> void:
 	_sfx_timer -= dt
 	if _sfx_timer > 0.0:
 		return
-	var digging: bool = sim.jobs[d.job].kind == "dig"
+	var kind := _job_kind()
+	if not kind in ["dig", "build", "deconstruct"]:
+		return
+	var digging: bool = kind == "dig"
 	var pool: Array = _clinks if digging else _knocks
 	_sfx.stream = pool[randi() % pool.size()]
 	_sfx.pitch_scale = randf_range(0.92, 1.08)

@@ -1,26 +1,106 @@
 {
+  "_note": "footprint/draw in tiles (w, h); draw never wider than the footprint (#14). Rates per game minute (G-047). art: state -> file or list of frames (animated). category groups the build menu.",
   "elevator": {
     "name": "Elevator", "footprint": [3, 4], "draw": [3, 4], "buildable": false,
-    "art": {"open": "buildings/elevator/elevator_open.jpg"}
+    "art": {"open": "buildings/elevator/elevator_open.png",
+            "closing": ["buildings/elevator/elevator_frame_1.png", "buildings/elevator/elevator_frame_2.png",
+                        "buildings/elevator/elevator_frame_3.png", "buildings/elevator/elevator_frame_4.png"]}
   },
   "bed": {
-    "name": "Bed", "footprint": [3, 1], "draw": [2.3, 2], "buildable": true,
+    "name": "Bed", "category": "Living", "footprint": [3, 1], "draw": [2.3, 2], "buildable": true,
     "cost": {"basic": 20}, "build_time": 4.0, "sleep_offset": 0.42,
-    "art": {"idle": "buildings/bed/bed.jpg"}
+    "info": "Delvers sleep here during rest. Recovers sleep twice as fast as the floor and helps health.",
+    "art": {"idle": "buildings/bed/bed.png"}
   },
   "toilet": {
-    "name": "Toilet", "footprint": [2, 3], "draw": [2.3, 3], "buildable": true, "align": "right",
-    "cost": {"basic": 20}, "build_time": 4.0,
+    "name": "Toilet", "category": "Living", "footprint": [2, 3], "draw": [2, 3], "buildable": true,
+    "cost": {"basic": 20}, "build_time": 4.0, "use": "toilet",
+    "info": "Delvers use it when they need the toilet.",
     "art": {"vacant": "buildings/toilet/toilet_vacant.png", "occupied": "buildings/toilet/toilet_occupied.png"}
   },
+  "wash_station": {
+    "name": "Wash station", "category": "Living", "footprint": [1, 2], "draw": [1, 1.8], "buildable": true,
+    "cost": {"basic": 15, "copper": 2}, "build_time": 4.0, "use": "wash",
+    "info": "Delvers wash here. Uses 5 water per wash.",
+    "art": {"idle": "buildings/wash_station/wash_station.png"}
+  },
   "oxygen_generator": {
-    "name": "Oxygen generator", "footprint": [1, 2], "draw": [1.2, 2], "buildable": true,
-    "cost": {"stone": 20, "copper": 5}, "build_time": 6.0,
-    "consumes": {"algae": 0.1}, "produces": {"oxygen": 1.5},
+    "name": "Algae oxygen generator", "category": "Oxygen", "footprint": [1, 2], "draw": [1, 1.6], "buildable": true,
+    "cost": {"stone": 20, "copper": 5}, "build_time": 6.0, "power_priority": 5,
+    "consumes": {"algae": 6}, "produces": {"oxygen": 90},
+    "info": "Turns algae into oxygen. Algae is dug from the walls and runs out.",
     "art": {"idle": "buildings/oxygen_generator/oxygen_generator.png"}
   },
+  "water_oxygen_generator": {
+    "name": "Water oxygen generator", "category": "Oxygen", "footprint": [2, 2], "draw": [2, 2], "buildable": true,
+    "cost": {"stone": 30, "copper": 10}, "build_time": 8.0, "power_priority": 5,
+    "consumes": {"water": 10, "power": 20}, "produces": {"oxygen": 60},
+    "info": "Splits water into oxygen using power.",
+    "art": {"idle": "buildings/water_oxygen_generator/water_oxygen_generator.png"}
+  },
+  "oxygen_tank": {
+    "name": "Oxygen tank", "category": "Oxygen", "footprint": [1, 2], "draw": [1, 2], "buildable": true,
+    "cost": {"stone": 15, "copper": 5}, "build_time": 5.0, "capacity": {"oxygen": 1000},
+    "info": "Stores 1000 more oxygen.",
+    "art": {"idle": "buildings/oxygen_tank/oxygen_tank.png"}
+  },
+  "hand_crank_generator": {
+    "name": "Hand-crank generator", "category": "Power", "footprint": [2, 2], "draw": [2, 1.7], "buildable": true,
+    "cost": {"basic": 30}, "build_time": 5.0, "operator": true, "skill": "machinery",
+    "produces": {"power": 40},
+    "info": "A Delver turns the crank to make power. Only worked while power storage has room.",
+    "art": {"idle": "buildings/hand_crank_generator/hand_crank_1.png",
+            "running": ["buildings/hand_crank_generator/hand_crank_1.png", "buildings/hand_crank_generator/hand_crank_2.png",
+                        "buildings/hand_crank_generator/hand_crank_3.png", "buildings/hand_crank_generator/hand_crank_4.png"]}
+  },
+  "coal_generator": {
+    "name": "Coal generator", "category": "Power", "footprint": [2, 2], "draw": [2, 2], "buildable": true,
+    "cost": {"stone": 30, "copper": 10}, "build_time": 8.0,
+    "consumes": {"coal": 6}, "produces": {"power": 100},
+    "info": "Burns coal for power. Only burns while power storage has room.",
+    "art": {"idle": "buildings/coal_generator/coal_generator_off.png",
+            "running": ["buildings/coal_generator/coal_generator_running_1.png", "buildings/coal_generator/coal_generator_running_2.png",
+                        "buildings/coal_generator/coal_generator_running_3.png"]}
+  },
+  "battery_bank": {
+    "name": "Battery bank", "category": "Power", "footprint": [2, 2], "draw": [2, 2], "buildable": true,
+    "cost": {"stone": 10, "copper": 15}, "build_time": 6.0, "capacity": {"power": 400},
+    "info": "Stores 400 more power.",
+    "art": {"idle": "buildings/battery/battery_bank.png"}
+  },
+  "water_pump": {
+    "name": "Hand water pump", "category": "Water", "footprint": [2, 2], "draw": [2, 1.6], "buildable": true,
+    "cost": {"stone": 20, "copper": 5}, "build_time": 6.0, "operator": true, "skill": "machinery", "needs_spring": true,
+    "produces": {"water": 40},
+    "info": "Build over a water spring. A Delver works the pump while water storage has room.",
+    "art": {"idle": "buildings/water_pump/water_pump_manual.png"}
+  },
+  "water_tank": {
+    "name": "Water tank", "category": "Water", "footprint": [2, 3], "draw": [2, 3], "buildable": true,
+    "cost": {"stone": 20, "copper": 5}, "build_time": 6.0, "capacity": {"water": 1000},
+    "info": "Stores 1000 more water.",
+    "art": {"idle": "buildings/water_tank/water_tank.png"}
+  },
   "planter": {
-    "name": "Planter", "footprint": [1, 1], "draw": [1, 1], "buildable": false,
-    "art": {"idle": "buildings/planter/planter_empty.jpg"}
+    "name": "Grow bed", "category": "Food", "footprint": [2, 1], "draw": [2, 1], "buildable": true,
+    "cost": {"basic": 15}, "build_time": 4.0, "skill": "farming",
+    "crop": {"grow_time": 120.0, "water": 5, "yield": {"raw_mushroom": 4}},
+    "info": "Delvers plant and harvest mushrooms. Uses water while growing.",
+    "art": {"idle": "buildings/planter/planter_empty.png"}
+  },
+  "grill": {
+    "name": "Grill", "category": "Food", "footprint": [2, 2], "draw": [2, 1.6], "buildable": true,
+    "cost": {"stone": 20, "copper": 5}, "build_time": 6.0, "operator": true, "skill": "cooking",
+    "consumes": {"raw_mushroom": 6}, "produces": {"meal": 6},
+    "info": "A Delver cooks raw mushrooms into meals.",
+    "art": {"idle": "buildings/grill/grill_cooking_1.png",
+            "running": ["buildings/grill/grill_cooking_1.png", "buildings/grill/grill_cooking_2.png",
+                        "buildings/grill/grill_cooking_3.png", "buildings/grill/grill_cooking_4.png"]}
+  },
+  "food_storage": {
+    "name": "Food storage", "category": "Food", "footprint": [2, 1], "draw": [2, 1], "buildable": true,
+    "cost": {"basic": 20}, "build_time": 4.0, "capacity": {"raw_mushroom": 100, "meal": 100, "ration": 100},
+    "info": "Stores 100 more of each kind of food.",
+    "art": {"idle": "buildings/food_storage/food_storage.png"}
   }
 }

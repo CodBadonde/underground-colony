@@ -1,0 +1,30 @@
+{
+  "_note": "Design B7 starting profiles: [starting level, aptitude]. Aptitude codes: E exceptional, T talented, A average, U untalented, P poor.",
+  "skills": ["mining", "construction", "farming", "research", "machinery", "cooking", "medicine", "animal_care", "exploration"],
+  "skill_names": {"mining": "Mining", "construction": "Construction", "farming": "Farming", "research": "Research",
+    "machinery": "Machinery", "cooking": "Cooking", "medicine": "Medicine", "animal_care": "Animal care", "exploration": "Exploration"},
+  "aptitudes": {
+    "E": {"name": "Exceptional", "xp": 1.5, "color": [0.25, 0.85, 0.35]},
+    "T": {"name": "Talented", "xp": 1.25, "color": [0.55, 0.9, 0.45]},
+    "A": {"name": "Average", "xp": 1.0, "color": [0.85, 0.85, 0.8]},
+    "U": {"name": "Untalented", "xp": 0.75, "color": [0.95, 0.6, 0.3]},
+    "P": {"name": "Poor", "xp": 0.5, "color": [0.95, 0.3, 0.3]}
+  },
+  "activity_xp": {"dig": 5, "build": 8, "deconstruct": 4, "plant": 3, "harvest": 6, "operate_per_min": 6},
+  "archetypes": {
+    "miner":       {"name": "Miner",       "profile": [[10,"E"],[7,"T"],[2,"U"],[2,"U"],[4,"A"],[2,"U"],[2,"P"],[2,"P"],[5,"A"]]},
+    "builder":     {"name": "Builder",     "profile": [[5,"A"],[10,"E"],[3,"U"],[3,"A"],[7,"T"],[2,"P"],[2,"P"],[2,"P"],[3,"A"]]},
+    "farmer":      {"name": "Farmer",      "profile": [[2,"U"],[3,"A"],[10,"E"],[3,"A"],[2,"U"],[7,"T"],[4,"A"],[8,"T"],[3,"A"]]},
+    "scientist":   {"name": "Scientist",   "profile": [[2,"P"],[3,"A"],[4,"A"],[10,"E"],[8,"T"],[3,"U"],[6,"T"],[3,"A"],[5,"A"]]},
+    "mechanic":    {"name": "Mechanic",    "profile": [[4,"A"],[7,"T"],[2,"U"],[6,"T"],[10,"E"],[2,"P"],[2,"P"],[2,"P"],[3,"A"]]},
+    "cook":        {"name": "Cook",        "profile": [[2,"P"],[2,"P"],[7,"T"],[3,"A"],[2,"P"],[10,"E"],[5,"A"],[5,"A"],[2,"U"]]},
+    "medic":       {"name": "Medic",       "profile": [[2,"P"],[2,"P"],[3,"A"],[7,"T"],[3,"A"],[4,"A"],[10,"E"],[7,"T"],[4,"A"]]},
+    "survivor":    {"name": "Survivor",    "profile": [[6,"T"],[5,"A"],[5,"A"],[1,"P"],[2,"U"],[3,"A"],[2,"U"],[4,"A"],[6,"T"]]},
+    "explorer":    {"name": "Explorer",    "profile": [[8,"T"],[4,"A"],[3,"U"],[5,"A"],[3,"A"],[3,"A"],[5,"A"],[4,"A"],[10,"E"]]},
+    "rancher":     {"name": "Rancher",     "profile": [[2,"P"],[3,"A"],[6,"T"],[3,"A"],[2,"U"],[5,"A"],[5,"A"],[10,"E"],[3,"U"]]},
+    "electrician": {"name": "Electrician", "profile": [[3,"A"],[6,"T"],[2,"P"],[6,"T"],[10,"E"],[2,"P"],[2,"P"],[2,"P"],[4,"A"]]},
+    "botanist":    {"name": "Botanist",    "profile": [[1,"P"],[2,"P"],[10,"E"],[8,"T"],[2,"U"],[5,"A"],[6,"T"],[7,"T"],[4,"A"]]}
+  },
+  "names": ["Ada", "Bram", "Cora", "Dex", "Edie", "Finn", "Greta", "Hal", "Iris", "Jory", "Kit", "Lena", "Moss",
+    "Nell", "Otto", "Pip", "Quinn", "Rhea", "Sol", "Tam", "Uma", "Vic", "Wren", "Yara", "Zeb"]
+}

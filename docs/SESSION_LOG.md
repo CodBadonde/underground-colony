@@ -15,3 +15,4 @@ Newest first. Every session appends one row before it ends, even if it was cut s
 | 2026-12-19 | A | 1 | Added art batch 3 (grill, hand crank, elevator frames, 9 characters); removed black backgrounds (`tools/remove_black_bg.py`). | `stage-1/art-batch-3` | Remaining art; then build the loop. |
 | 2026-12-19 | A | 1 | Added UI panel, controls sheet and Survivor art; recorded G-061 to G-063 (details pop-ups, Delver stats screen, recruit 1 of 3). | `stage-1/info-panels-decisions` | Agree the next build plan with Conor. |
 | 2026-12-19 | A | 1 | Added art batch 4: research bench (cut out) and 5 terrain sets. | `stage-1/art-batch-4` | Start step 1 once Conor OKs the 4-step plan. |
+| 2026-12-19 | A | 1 | Built the whole base loop into one APK (v0.2.0): simulation, screens, saving. 69 tests. | `stage-1/base-loop` | Conor playtests v0.2.0. |

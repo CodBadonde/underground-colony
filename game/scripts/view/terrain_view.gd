@@ -16,7 +16,7 @@ func setup(p_sim: SimWorld, rules: Dictionary, layout: Dictionary) -> void:
 	ts.tile_size = Vector2i(T, T)
 	for key in rules.materials:
 		var src := TileSetAtlasSource.new()
-		src.texture = load(rules.materials[key].sheet)
+		src.texture = load("res://art/tiles/%s.png" % key)
 		src.texture_region_size = Vector2i(T, T)
 		for coords in _layout.values():
 			src.create_tile(coords)
