@@ -63,7 +63,7 @@ Appendix A part N, Appendix B.
 | G-021 | Narrative: a remotely controlled elevator delivers Delvers, notes, supplies and requests; the catastrophe is eventually revealed as a lie. Endgame: build an elevator override and send a Delver to the surface. | §13, App. A J, N |
 | G-022 | Everything runs on one tile grid; supplied 512 px tiles scale to the grid size. | Conor 2026-12-19; `specs/movement-digging-building.md` |
 | G-023 | Delvers walk on floors only, can jump a one-tile gap, and climb ladders that they build. | Conor 2026-12-19 |
-| G-024 | Reach: a 5 × 5 area centred on the Delver (2 tiles left/right/up/down). | Conor 2026-12-19 |
+| G-024 | ~~Reach: a 5 × 5 area centred on the Delver (2 tiles left/right/up/down).~~ Replaced by G-056. | Conor 2026-12-19 |
 | G-025 | Dig mode toggle; tap tiles to queue them; idle Delvers dig the closest reachable queued tile; several Delvers on one tile dig faster. | Conor 2026-12-19 |
 | G-026 | Buildings go on the grid in dug-out space; footprint tiles free; one floor tile (ground or built floor) under every footprint column. | Conor 2026-12-19 |
 | G-027 | Building art is supplied large and scaled to its tile footprint. | Conor 2026-12-19 |
@@ -79,12 +79,22 @@ Appendix A part N, Appendix B.
 | G-038 | World generation places materials in clustered bodies with a minimum size, not scattered single tiles; rarer materials appear as 1–2 tiles near the start and in larger amounts further away. Back wall is flat dark for now. | Conor 2026-12-19 (input to the world-generation spec, O-020) |
 | G-039 | One interior (fully surrounded) tile per material for now; interior variants only if repetition becomes a problem later. | Conor 2026-12-19 |
 | G-040 | Toilet shows vacant (door open) / occupied (door shut) images; the Delver using it is hidden. Oxygen generator turns algae into oxygen stored in the central ledger. | Conor 2026-12-19 |
-| G-041 | Delvers need **two tiles of headroom** (they are drawn 1.5 tiles tall), so tunnels are at least 2 high. They can **jump up one tile** (needs room above the head) and, as its reverse, **hop down one tile** so a jump-up is never a one-way trap. Still no falling further (G-030). | Conor 2026-12-19 playtest (hop-down added by Account A so paths stay two-way; Conor to confirm) |
+| G-041 | Delvers need **two tiles of headroom** (they are drawn 1.5 tiles tall), so tunnels are at least 2 high. They can **jump up one tile** (needs room above the head) and, as its reverse, **hop down one tile** so a jump-up is never a one-way trap. Still no falling further (G-030). | Conor 2026-12-19 playtest (hop down confirmed by Conor 2026-12-19; also hop across a 1-tile gap with or without a ladder, #13) |
 | G-042 | Ladders, floors and buildings can be placed over natural ground (like ONI): the ground in the space is queued for digging first, then built. The space must be free of built floor, ladders, buildings and other builds; buildings still need ground under every column. | Conor 2026-12-19 playtest |
 | G-043 | Facing while working: digging or building a ladder/floor faces the work (east/west; away only when it is straight above); working at a machine/building faces away. Refines G-028. | Conor 2026-12-19 playtest |
 | G-044 | Rest is a state, not only a start trigger: a Delver who is busy when rest starts (e.g. on the toilet) goes to rest as soon as they are free, however late in the rest period. | Conor 2026-12-19 playtest |
 | G-045 | Unreachable-job alert is judged against the planned map (queued digs count as dug, queued ladders as built) from every Delver, refreshed each game second, so jobs waiting on other queued work are not flagged. Refines G-031. | Conor 2026-12-19 playtest |
 | G-046 | Work makes sound: pick clinks while digging, knocks while building. Current sounds are synthesized placeholders (`tools/make_sfx.py`) until real audio is supplied. | Conor 2026-12-19 playtest |
+| G-047 | Rates are written **per game minute** in data files and the HUD (e.g. oxygen +90/min). The simulation still steps in 0.1 s ticks internally; ledger updates every game second, needs every 5 game seconds. | Conor 2026-12-19 (resolves O-001) |
+| G-048 | Quick menus (build, inventory, tool modes) do not pause; full-screen screens (Delver details, research, Shift Summary) do. Pause button always works; jobs can be queued while paused. | Conor 2026-12-19 (resolves O-002) |
+| G-049 | Need bars drain at a fixed rate and are refilled by discrete events (one meal, one toilet visit, one wash, one sleep). Food leaves the ledger only when a Delver eats. Needs are frozen during sleep and checked at Shift start. | Conor 2026-12-19 (resolves O-003) |
+| G-050 | Need priority: **Health → Toilet → Hunger → Hygiene → Rest**. Each need has a "soon" threshold (finish the job first) and an "urgent" one (drop the job, resume it after). Missing food or facility shows a status icon and HUD warning. | Conor 2026-12-19 (resolves O-004) |
+| G-051 | Jobs: priority 1–5 (default 3), highest first then nearest; Delvers prefer jobs matching their best skill; at most 2 Delvers per job (data); optional direct assignment of a job to a Delver; needs interrupt and the job resumes. | Conor 2026-12-19 (resolves O-008) |
+| G-052 | Oxygen is a ledger resource with capacity and a HUD meter showing ▲/▼ rate and time until empty; warning below 25%; at 0 Delvers work slowly and lose health (no death yet). Oxygen storage tanks (buildable, upgradable) raise capacity. | Conor 2026-12-19 (resolves O-009) |
+| G-053 | Power: generation and use balance continuously; surplus charges batteries / battery banks (capacity); when empty, lowest-priority machines switch off first. The player can also switch any machine off by hand, shown with a clear OFF marker (e.g. red cross or switch). | Conor 2026-12-19 (resolves O-010) |
+| G-054 | Saves: one local slot for now, saved at every Shift end, when leaving the app and from a save button; versioned JSON with atomic write. Later: **3 slots** with new game, load and delete. | Conor 2026-12-19 (resolves O-032 for now) |
+| G-055 | Accessibility basics: big touch buttons (≥ 48 dp), readable text with outline/panel, warnings always icon + colour, never colour alone. | Conor 2026-12-19 (resolves O-045 basics) |
+| G-056 | **Reach is 3 × 3**: Delvers dig and build only on tiles next to them (1 tile away, including diagonals). Replaces G-024's 5 × 5. Up/down reach may be revisited later. How it applies to a 2-tile-tall Delver: see O-051. | Conor 2026-12-19 |
 | G-029 | Rest is the last 1 minute of each 4-minute Shift at 1×. | Conor 2026-12-19 (resolves O-005) |
 
 ## Open questions
@@ -94,16 +104,16 @@ the master document's recommendation where it gives one.
 
 | ID | Area | Question | Suggested next action | Blocks | Status |
 | --- | --- | --- | --- | --- | --- |
-| O-001 | Simulation | Tick duration (0.1–0.25 s suggested) and one rate convention (per tick / second / minute). | Pick a convention in stage 1; profile tick on device in stage 4. | 1 | Open |
-| O-002 | Simulation | Does simulation pause while menus are open? | Decide in stage 1. | 1 | Open |
-| O-003 | Needs | Fixed-rate consumption or discrete events (one meal per hunger cycle)? | Specify before survival balancing. | 1 | Open |
-| O-004 | Needs | Full need-priority order beyond toilet-then-food. | Specify before survival balancing. | 1 | Open |
+| O-001 | Simulation | Tick duration (0.1–0.25 s suggested) and one rate convention (per tick / second / minute). | Resolved: per game minute (G-047). | 1 | Decided |
+| O-002 | Simulation | Does simulation pause while menus are open? | Resolved: G-048. | 1 | Decided |
+| O-003 | Needs | Fixed-rate consumption or discrete events (one meal per hunger cycle)? | Resolved: G-049. | 1 | Decided |
+| O-004 | Needs | Full need-priority order beyond toilet-then-food. | Resolved: G-050. | 1 | Decided |
 | O-005 | Shifts | Rest length within the 4-minute Shift. | Resolved: last 1 minute (G-029). | 1 | Decided |
 | O-006 | Shifts | What happens if no bed is available or reachable. | Resolved by G-036. | 5 | Decided |
 | O-007 | Shifts | Can the player inspect or command while the Shift Summary is open? Exact summary and recruitment controls. | Wireframe before stage 5. | 5 | Open |
-| O-008 | Tasking | Priorities, multi-task queues, reassignment, idle behaviour, conflicts. | Minimal version in stage 1. | 1 | Open |
-| O-009 | Oxygen | Stored reserve with capacity, colony meter, or both? (Current concept: both.) | Confirm in stage 1. | 1 | Open |
-| O-010 | Electricity | Storable with batteries, or generation/consumption with separate stored charge? | Decide in stage 1. | 1 | Open |
+| O-008 | Tasking | Priorities, multi-task queues, reassignment, idle behaviour, conflicts. | Resolved: G-051. | 1 | Decided |
+| O-009 | Oxygen | Stored reserve with capacity, colony meter, or both? (Current concept: both.) | Resolved: G-052. | 1 | Decided |
+| O-010 | Electricity | Storable with batteries, or generation/consumption with separate stored charge? | Resolved: G-053. | 1 | Decided |
 | O-011 | Starting scenario | Exact starting resources, buildings, room layout. | Starting scenario doc before stage 2. | 2 | Open |
 | O-012 | Recipes / balance | Quantities, durations, power draw, yields (all placeholders). | Balance after stage 6 loop is stable. | 7 | Open |
 | O-013 | Food | Spoilage and refrigeration in first release? | Decide before stage 7. | 7 | Open |
@@ -125,7 +135,7 @@ the master document's recommendation where it gives one.
 | O-029 | Offline colony | Which buildings run, how needs consume, grace period, max catch-up. (Rec.: hybrid aggregate.) | Expedition/offline spec. | 6 | Open |
 | O-030 | Shifts offline | Do Shifts advance offline? Are summaries queued? Do recruitment offers expire? (Rec.: don't silently expire offers.) | Expedition/offline spec. | 6 | Open |
 | O-031 | Clock handling | Device time changes, time zones. (Rec.: UTC timestamp, validate elapsed range.) | Save spec. | 6 | Open |
-| O-032 | Save system | Slots, manual save, autosave cadence (every 5 Shifts suggested), cloud sync, migration, crash recovery. (Rec.: versioned local save first.) | Save spec; skeleton in stage 1. | 1 | Open |
+| O-032 | Save system | Slots, manual save, autosave cadence (every 5 Shifts suggested), cloud sync, migration, crash recovery. (Rec.: versioned local save first.) | Resolved for now: G-054. | 1 | Decided |
 | O-033 | UI flow | Summary interaction, overview filters, expedition report, alerts. | Wireframe before final art. | 5 | Open |
 | O-034 | Exploration risk | How danger, injuries, disease and events affect the colony without micromanagement. | Decide before stage 6. | 6 | Open |
 | O-035 | Story canon | Names (Elias Venn, Surface Authority, Continuity Programme are placeholders), catastrophe lie details. | Keep provisional. | 8 | Open |
@@ -138,9 +148,10 @@ the master document's recommendation where it gives one.
 | O-042 | Tutorial | Exact tutorial, early objectives, quest/event structure. | Starting scenario/tutorial doc. | 9 | Open |
 | O-043 | Art specification | Style, character height, animation frames, palette, UI scale. Tile source size is fixed at 512 px (D-004); on-screen size pending D-003 test. | Style prototype; technical art bible. | 0 | Open |
 | O-044 | Commercial | Monetisation, ads, analytics, privacy, cloud backend. | Decide before production architecture. | 7 | Open |
-| O-046 | Movement | Delver height: 1 tile (provisional, Conor may revisit). | Confirm in stage 0/1 tile test. | 1 | Provisional |
+| O-046 | Movement | Delver height: 1 tile (provisional, Conor may revisit). | Resolved: 2 tiles of headroom (G-041). | 1 | Decided |
 | O-047 | Needs | Penalty for sleeping without a bed. | Resolved: partial rest recovery only (Delver starts next Shift less rested). Conor 2026-12-19. | 5 | Decided |
 | O-048 | Needs | What low needs actually do to a Delver (e.g. low rest: health loss, medic visit, sleeping through a Shift, slower work?). Applies to all needs. | Revisit when needs are balanced, before stage 5. | 5 | Open |
 | O-049 | Resources | "Algae" is a terrain material yielding algae, not in the design catalogue. Add Algae as a resource, or treat it as Plant Matter? | Conor. | 2 | Open |
 | O-050 | Art | Delver draw height. | Resolved: drawn 1.5 tiles tall, gameplay size 1 tile (Conor 2026-12-19). Building sizes still being tuned in `specs/art-assets.md`. | 0 | Decided |
-| O-045 | Accessibility | Colour-blind support, text scaling, touch target sizes, motion, contrast. | Include from the UI prototype. | 1 | Open |
+| O-051 | Reach | With Delvers 2 tiles tall, is the 3 × 3 reach measured from the feet tile only, or from both body tiles (feet and head: 3 wide × 4 tall)? Feet-only means they can't dig the tile above their head, so they can't dig stairs upward. | Recommendation: both body tiles. Conor to confirm. | 1 | Open |
+| O-045 | Accessibility | Colour-blind support, text scaling, touch target sizes, motion, contrast. | Resolved (basics): G-055. | 1 | Decided |

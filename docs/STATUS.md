@@ -27,12 +27,14 @@ Conor 2026-12-19. Tag `stage-0-complete` not yet created: tag pushes are refused
 
 | Issue | Branch | Account | State |
 | --- | --- | --- | --- |
-| #9 | `stage-1/design-inputs` | A | Proposal written (`docs/design/specs/stage-1-core-simulation.md`); waiting for Conor's OK |
+| — | — | — | Nothing in progress |
 
 ## Exact next step
 
-1. #9: proposal is in `docs/design/specs/stage-1-core-simulation.md`. When Conor OKs it (or changes
-   parts), record the answers as G- rows, mark the O- rows Decided, close #9, then open stage 1 issues.
+1. Conor confirmed the stage 1 answers (G-047 to G-056; rates per game minute; reach 3 × 3).
+   **He asked to pause building** while the base game loop is designed and he makes art:
+   see `docs/design/specs/base-loop.md` (draft, 4 questions for Conor). Next step: get his answers,
+   record them, then plan stage 1/2 issues around the loop. Open: O-051 (reach from feet or whole body).
 2. Then stage 1 issues, plus #7 conventions and playtest fixes #12-#14 (moved from stage 0).
    Open question: Conor to confirm hop-down (G-041).
 2. Open stage 0 items not covered: #6 tile-size test sign-off on the phone, #7 coding conventions
