@@ -11,6 +11,7 @@ _Last updated: 2026-12-19 by Account A_
 
 ## State of the repository
 
+- GitHub labels, ten stage milestones and issues #1–#9 created.
 - Handoff system in place: `CLAUDE.md`, this file, roadmap, decision register, stage files,
   issue and PR templates, the master design document in `docs/design/`.
 - **No Godot project yet.** `game/` does not exist.
@@ -24,9 +25,10 @@ _Last updated: 2026-12-19 by Account A_
 
 ## Exact next step
 
-1. Pick up the stage 0 issues in order (Godot project skeleton first).
-2. Before choosing the Godot version, check the current stable 4.x release and record it as a
-   decision (D-006).
+1. Pick up the stage 0 issues in order, starting with #1 (Godot project skeleton; pin the
+   current stable 4.x version as D-006). Then #2 tests, #3 CI, #4 Android export, #7 conventions.
+2. #5 (terrain import and test room) and #6 (tile-size test) wait for Conor's art sheet and first tile set.
+3. #8 asks Conor to confirm the merge policy (D-005). #9 prepares stage 1 design inputs.
 
 ## Waiting on Conor
 
