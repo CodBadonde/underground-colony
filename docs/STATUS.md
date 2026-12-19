@@ -30,7 +30,9 @@ _Last updated: 2026-12-19 by Account A_
 
 ## Exact next step
 
-1. Wait for Conor's feedback on the round-1 APK. Open question: Conor to confirm hop-down (G-041).
+1. Finish stage 0: #7 coding conventions and fixes #12-#14, then the stage 0 gate (#6 tile-size sign-off by Conor).
+   Open question: Conor to confirm hop-down (G-041).
+2. Stage 1 starts with #9: proposed answers to O-001-O-004, O-008-O-010, O-032, O-045 for Conor to confirm.
 2. Open stage 0 items not covered: #6 tile-size test sign-off on the phone, #7 coding conventions
    (write them into `docs/architecture/README.md`).
 3. Then stage 1 (#9 design inputs) properly, replacing D-013 placeholder numbers.
@@ -41,6 +43,8 @@ _Last updated: 2026-12-19 by Account A_
 
 ## Known problems
 
+- Open from Conor's round-2 playtest (fix in a later update, his call): #12 no jump up into a dug 2-high step,
+  #13 no gap jump over a ladder, #14 oxygen generator/toilet art overhangs its floor.
 - Numbers are placeholders (oxygen use 0.25/s per Delver, generator +1.5/s using 0.1 algae/s).
 - Tiles out of 5×5 reach (even after planned work) show the can't-reach alert; Delvers don't plan their own ladders.
 - Both Delvers usually work the same job together (allowed by G-025, but may look odd).
