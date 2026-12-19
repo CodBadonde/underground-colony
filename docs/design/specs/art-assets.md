@@ -89,6 +89,7 @@ transparent versions of the elevator, bed and planter (and ideally of the three 
   `grill_cooking_1..4.png`. No "off" frame yet.
 - **Hand-crank generator:** `buildings/hand_crank_generator/hand_crank_sheet.png` (4 crank positions),
   split into `hand_crank_1..4.png`. Frame 1 doubles as idle.
+- **Coal generator:** `buildings/coal_generator/coal_generator_sheet.png`, split into `coal_generator_off.png` and `coal_generator_running_1..3.png`.
 - **Elevator doors:** `buildings/elevator/elevator_frame_1..4.jpg`, open → closed → locked.
 - **Characters** (front, back, east side; west = east flipped), as `characters/<archetype>/<archetype>_towards_away_east.png`:
   farmer, scientist (lab coat, goggles), mechanic (goggles, coveralls), cook, medic, explorer, rancher
