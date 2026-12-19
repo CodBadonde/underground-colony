@@ -57,3 +57,28 @@ Source: `game/assets/source_sheets/ui_sheet_2026-12-19.png` (1152 × 864, transp
 All items above are covered. Items are ~124 px, below the requested 256 px: fine for the first
 loop; larger individual versions can replace them later without code changes. Ladder stacks
 vertically acceptably (checked).
+
+## Base-loop art, batch 2 (received 2026-12-19)
+
+Files in `game/assets/`. "My reading" = what Account A took each image to be; Conor to correct.
+
+| File | My reading | Notes |
+| --- | --- | --- |
+| `tilesets/coal/coal_sheet.png` | Coal 47-piece terrain set | Same layout as mud/copper/algae (alpha masks identical). |
+| `buildings/water_spring/water_spring.png` | Water spring | Drawn as a rock mound object, not a square tile: place it as an object on a spring cell. |
+| `buildings/water_pump/water_pump_manual.png` | Water pump, hand-worked (flywheel and crank) | The basic pump a Delver works. Left inlet pipe sticks out past the frame: crop or allow overhang (#14). |
+| `buildings/water_pump/water_pump_powered.png` | Powered water pump (electric motor) | Later upgrade (design: Industrial Water Pump). |
+| `buildings/water_tank/water_tank.png` | Water storage tank | |
+| `buildings/oxygen_tank/oxygen_tank.png` | Oxygen storage tank | |
+| `buildings/water_oxygen_generator/water_oxygen_generator.jpg` | Water + power oxygen generator | JPG on black: needs cutting out. |
+| `buildings/coal_generator/coal_generator_running.png` | Coal generator, running (fire lit) | Off state still wanted. |
+| `buildings/battery/battery_bank.jpg` | Battery bank | JPG on black. A small single battery could reuse it scaled or come later. |
+| `buildings/planter/mushroom_stages.jpg` | Mushroom growth: planted, growing, ready | JPG on black. Drawn over the empty planter. |
+| `buildings/wash_station/wash_station.png` | Wash station | |
+| `buildings/food_storage/food_storage.png` | Food storage chest | |
+| `source_sheets/ui_icons_2026-12-19.png` | Icons, row 1: coal, power, raw mushroom, cooked meal, ration. Row 2: hunger, toilet, washing, sleep, health | To split with `tools/split_ui_sheet.py`. |
+| `source_sheets/ui_warnings_2026-12-19.png` | Warnings: no oxygen, no food, no water, no power, machine off, on/off switch | To split. |
+
+**Still missing from the list:** hand-crank generator (idle, two crank positions), grill (off, cooking),
+OFF/working states for the machines (pumps, generators, water-oxygen generator), coal generator off,
+transparent versions of the elevator, bed and planter (and ideally of the three JPGs above).
