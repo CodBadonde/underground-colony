@@ -68,10 +68,15 @@ func test_walk_and_gap_jump() -> void:
 	var s := w.bfs(Vector2i(3, 5))
 	check(s.dist.has(Vector2i(12, 5)), "can cross a one-tile gap")
 	check(not s.dist.has(Vector2i(8, 5)), "does not stand over the gap")
-	w.materials[w.idx(Vector2i(9, 6))] = 0  # gap now two tiles wide
+	w.materials[w.idx(Vector2i(9, 6))] = 0  # gap now two tiles wide but only one deep
 	w._nav_dirty = true
 	s = w.bfs(Vector2i(3, 5))
-	check(not s.dist.has(Vector2i(12, 5)), "cannot cross a two-tile gap")
+	check(s.dist.has(Vector2i(12, 5)), "hop down into a one-deep dip and jump back out")
+	for x in [8, 9]:
+		w.materials[w.idx(Vector2i(x, 7))] = 0  # now two deep
+	w._nav_dirty = true
+	s = w.bfs(Vector2i(3, 5))
+	check(not s.dist.has(Vector2i(12, 5)), "cannot cross a two-wide, two-deep gap")
 
 
 func test_ladder_climb() -> void:
@@ -79,12 +84,13 @@ func test_ladder_climb() -> void:
 	for y in [1, 2, 3]:
 		w.materials[w.idx(Vector2i(10, y))] = 0
 	var s := w.bfs(Vector2i(3, 5))
-	check(not s.dist.has(Vector2i(10, 1)), "no climbing without a ladder")
-	for y in [2, 3, 4, 5]:
+	check(not s.dist.has(Vector2i(10, 2)), "no climbing without a ladder")
+	for y in [3, 4, 5]:
 		w.ladders[w.idx(Vector2i(10, y))] = 1
 	w._nav_dirty = true
 	s = w.bfs(Vector2i(3, 5))
-	check(s.dist.has(Vector2i(10, 1)), "ladder reaches the top")
+	check(s.dist.has(Vector2i(10, 2)), "ladder reaches the top (head in the cell above)")
+	check(not s.dist.has(Vector2i(10, 1)), "no standing where the head would be in rock")
 
 
 func test_dig_safety_and_reach() -> void:
@@ -137,3 +143,74 @@ func test_oxygen_generator() -> void:
 		w.tick(1.0)
 	check(w.ledger.get_amount("oxygen") > o2, "oxygen rises with algae and no Delvers")
 	check(w.ledger.get_amount("algae") < 10.0, "algae consumed")
+
+
+func test_headroom_and_jump_up() -> void:
+	var w := make_world()
+	w.materials[w.idx(Vector2i(10, 4))] = 1  # roof drops to one tile high at x=10
+	w._nav_dirty = true
+	var s := w.bfs(Vector2i(3, 5))
+	check(not s.dist.has(Vector2i(10, 5)), "cannot walk through a one-tile-high gap")
+	check(not s.dist.has(Vector2i(12, 5)), "so the far side is cut off")
+	w.materials[w.idx(Vector2i(10, 4))] = 0
+	for y in [3, 2]:
+		w.materials[w.idx(Vector2i(11, y))] = 0
+		w.materials[w.idx(Vector2i(12, y))] = 0
+	w.materials[w.idx(Vector2i(11, 5))] = 1  # one-tile step up at x=11
+	w.materials[w.idx(Vector2i(11, 4))] = 0
+	w.materials[w.idx(Vector2i(10, 3))] = 0  # room above the head for the jump
+	w._nav_dirty = true
+	s = w.bfs(Vector2i(3, 5))
+	check(s.dist.has(Vector2i(11, 4)), "can jump up one tile")
+
+
+func test_rest_after_toilet() -> void:
+	var w := make_world()
+	w.add_delver("T", "miner", Vector2i(5, 5))
+	var d: Dictionary = w.delvers[0]
+	d.state = "on_toilet"
+	d.hidden = true
+	d.busy_time = 30.0
+	w.shift_time = float(w.rules.shift.length) - float(w.rules.shift.rest) - 1.0
+	for i in 40:
+		w.tick(0.1)
+	check(w.resting and d.state == "on_toilet", "rest starts while on the toilet")
+	for i in 300:
+		w.tick(0.1)
+	check(d.state == "sleeping" or d.state == "to_bed", "goes to rest after the toilet")
+
+
+func test_build_over_ground() -> void:
+	var w := make_world()
+	check(w.queue_build("ladder", Vector2i(10, 3)) == "", "ladder can be placed in rock")
+	check(w._dig_job_on(Vector2i(10, 3)) != -1, "rock in the way is queued for digging")
+	check(w.queue_build("ladder", Vector2i(10, 3)) != "", "space is now taken")
+	w.add_delver("T", "miner", Vector2i(8, 5))
+	for i in 200:
+		w.tick(0.1)
+	check(not w.is_solid(Vector2i(10, 3)) and w.has_ladder(Vector2i(10, 3)), "dug out, then ladder built")
+	check(w.can_place_building("bed", Vector2i(5, 2)) == "", "bed can be placed in rock with ground below")
+
+
+func test_reachability_uses_plan() -> void:
+	var w := make_world()
+	w.add_delver("T", "miner", Vector2i(4, 5))
+	for y in [5, 4, 3, 2]:
+		w.queue_build("ladder", Vector2i(14, y))
+	w.queue_dig(Vector2i(14, 0 + 1))
+	w.update_reachability()
+	var dig: Dictionary = w.jobs[w._dig_job_on(Vector2i(14, 1))]
+	check(not dig.unreachable, "dig at the top of planned ladders is not flagged")
+	w.queue_dig(Vector2i(4, 0 + 1))
+	w.update_reachability()
+	check(w.jobs[w._dig_job_on(Vector2i(4, 1))].unreachable, "dig out of reach with no plan is flagged")
+
+
+func test_face_the_wall() -> void:
+	var w := make_world()
+	w.add_delver("T", "miner", Vector2i(8, 5))
+	var d: Dictionary = w.delvers[0]
+	w.queue_dig(Vector2i(10, 3))
+	for i in 20:
+		w.tick(0.1)
+	check(d.state == "working" and d.facing == "east", "faces east when digging a wall to the east")

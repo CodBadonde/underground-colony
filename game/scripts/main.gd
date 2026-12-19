@@ -58,7 +58,7 @@ func _on_tap(world_pos: Vector2) -> void:
 	var why := ""
 	match hud.mode:
 		"dig":
-			if not sim.cancel_at(c):
+			if not sim.cancel_dig(c):
 				why = sim.queue_dig(c)
 		"build":
 			why = sim.queue_build(hud.build_item, c)

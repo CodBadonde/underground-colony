@@ -37,6 +37,7 @@ var shift_time := 0.0
 var resting := false
 
 var _nav_dirty := true
+var _reach_timer := 0.0
 var _standable := PackedByteArray()
 
 
@@ -137,8 +138,9 @@ func generate(seed_value: int) -> void:
 # ---------------------------------------------------------------- navigation
 
 func standable(c: Vector2i) -> bool:
-	## A Delver can occupy an empty cell with floor (solid or ladder) below, or on a ladder.
-	if is_solid(c):
+	## A Delver stands in cell c with its head in the cell above (G-041: two tiles of headroom),
+	## on floor (solid or ladder top) or on a ladder.
+	if is_solid(c) or is_solid(c + MOVE_UP):
 		return false
 	return is_solid(c + Vector2i.DOWN) or has_ladder(c) or has_ladder(c + Vector2i.DOWN)
 
@@ -156,16 +158,25 @@ func _st(c: Vector2i) -> bool:
 
 
 func neighbours(c: Vector2i) -> Array:
-	## Moves: walk left/right, jump a one-tile gap, climb ladders. No falling (G-023, G-030).
+	## Moves: walk left/right, jump a one-tile gap, jump up or hop down one tile, climb ladders.
+	## No falling (G-023, G-030, G-041).
 	var out: Array = []
 	for dx in [-1, 1]:
 		var side := c + Vector2i(dx, 0)
 		if _st(side):
 			out.append(side)
-		elif not is_solid(side) and not is_solid(c + Vector2i(dx * 2, 0)):
+			continue
+		if _st(side + MOVE_UP) and not is_solid(c + MOVE_UP * 2):
+			out.append(side + MOVE_UP)  # jump up one tile (needs room above our head)
+			continue
+		if not is_solid(side) and not is_solid(side + MOVE_UP):
+			var down := side + Vector2i.DOWN
+			if _st(down):
+				out.append(down)  # hop down one tile (the reverse of the jump up)
+				continue
 			var far := c + Vector2i(dx * 2, 0)
 			if _st(far) and not has_ladder(side):
-				out.append(far)
+				out.append(far)  # jump a one-tile gap
 	if has_ladder(c) and _st(c + MOVE_UP):
 		out.append(c + MOVE_UP)
 	if has_ladder(c + Vector2i.DOWN):
@@ -233,19 +244,50 @@ func building_def(type: String) -> Dictionary:
 
 func can_place_building(type: String, bl: Vector2i) -> String:
 	## bl = bottom-left cell. Returns "" if OK, else a reason (G-026).
+	## Natural ground inside the footprint is fine: it is dug out before building (G-042).
 	var fp: Array = building_def(type).footprint
 	for dy in int(fp[1]):
 		for dx in int(fp[0]):
 			var c := bl + Vector2i(dx, -dy)
-			if not in_bounds(c) or is_solid(c):
-				return "Needs open space"
-			if building_at[idx(c)] != -1 or has_ladder(c):
+			if not in_bounds(c) or is_border(c):
+				return "Can't build there"
+			if not _free_to_build(c):
 				return "Space is taken"
 	for dx in int(fp[0]):
 		var below := bl + Vector2i(dx, 1)
-		if not is_solid(below) or not in_bounds(below):
+		if not in_bounds(below) or not is_solid(below) or _dig_job_on(below) != -1:
 			return "Needs floor under every tile"
 	return ""
+
+
+func _free_to_build(c: Vector2i) -> bool:
+	## Free = no built floor, ladder, building or other build job here. Natural ground is fine.
+	if not in_bounds(c) or is_border(c) or material(c) == FLOOR or has_ladder(c):
+		return false
+	if building_at[idx(c)] != -1:
+		return false
+	for id in jobs:
+		var j: Dictionary = jobs[id]
+		if j.kind != "dig" and _job_cells(j).has(c):
+			return false
+	return true
+
+
+func _dig_job_on(c: Vector2i) -> int:
+	for id in jobs:
+		if jobs[id].kind == "dig" and jobs[id].cell == c:
+			return id
+	return -1
+
+
+func _build_waiting(j: Dictionary) -> bool:
+	## A build waits until the ground in its space has been dug out.
+	if j.kind != "build":
+		return false
+	for c in _job_cells(j):
+		if is_solid(c):
+			return true
+	return false
 
 
 func add_building(type: String, bl: Vector2i, built: bool) -> int:
@@ -284,7 +326,7 @@ func queue_dig(c: Vector2i) -> String:
 		return "Nothing to dig"
 	if is_border(c):
 		return "Edge of the world"
-	if _job_on(c) != -1:
+	if _dig_job_on(c) != -1:
 		return "Already queued"
 	var t := _dig_time(c)
 	_add_job({"kind": "dig", "cell": c, "time": t, "progress": 0.0, "paid": {}})
@@ -297,28 +339,26 @@ func queue_build(kind: String, c: Vector2i) -> String:
 		return "Can't build there"
 	var cost: Dictionary
 	var t: float
-	if kind == "ladder":
-		if is_solid(c) or has_ladder(c) or building_at[idx(c)] != -1 or _job_on(c) != -1:
+	var cells: Array = [c]
+	if kind == "ladder" or kind == "floor":
+		if not _free_to_build(c):
 			return "Space is taken"
-		cost = rules.ladder.cost
-		t = float(rules.ladder.build_time)
-	elif kind == "floor":
-		if is_solid(c) or has_ladder(c) or building_at[idx(c)] != -1 or _job_on(c) != -1:
-			return "Space is taken"
-		cost = rules.built_floor.cost
-		t = float(rules.built_floor.build_time)
+		var r: Dictionary = rules.ladder if kind == "ladder" else rules.built_floor
+		cost = r.cost
+		t = float(r.build_time)
 	else:
 		var why := can_place_building(kind, c)
 		if why != "":
 			return why
-		for cell in _footprint(kind, c):
-			if _job_on(cell) != -1:
-				return "Space is taken"
+		cells = _footprint(kind, c)
 		cost = building_def(kind).cost
 		t = float(building_def(kind).build_time)
 	if not ledger.can_afford(cost):
 		return "Not enough materials"
 	var paid := ledger.pay(cost)  # reserved now so nothing is double-spent (G-008)
+	for cell in cells:
+		if is_solid(cell) and _dig_job_on(cell) == -1:
+			queue_dig(cell)  # natural ground in the way is dug out first (G-042)
 	var job := {"kind": "build", "what": kind, "cell": c, "time": t, "progress": 0.0, "paid": paid, "building": -1}
 	if kind != "ladder" and kind != "floor":
 		job.building = add_building(kind, c, false)
@@ -344,7 +384,8 @@ func queue_deconstruct(c: Vector2i) -> String:
 
 
 func cancel_at(c: Vector2i) -> bool:
-	## Cancels a queued job touching this cell and refunds what it reserved.
+	## Cancels every queued job touching this cell and refunds what it reserved.
+	var any := false
 	for id in jobs.keys():
 		var j: Dictionary = jobs[id]
 		if _job_cells(j).has(c):
@@ -352,8 +393,17 @@ func cancel_at(c: Vector2i) -> bool:
 			if j.kind == "build" and j.building != -1:
 				remove_building(j.building)
 			_remove_job(id)
-			return true
-	return false
+			any = true
+	return any
+
+
+func cancel_dig(c: Vector2i) -> bool:
+	## Dig tool toggle: un-marks only the dig on this cell.
+	var id := _dig_job_on(c)
+	if id == -1:
+		return false
+	_remove_job(id)
+	return true
 
 
 func _footprint(type: String, bl: Vector2i) -> Array:
@@ -406,7 +456,7 @@ func _job_blocked(j: Dictionary) -> bool:
 	if j.kind == "dig":
 		return delver_at(j.cell + MOVE_UP)
 	if j.kind == "build" and j.what == "floor":
-		return delver_at(j.cell)
+		return delver_at(j.cell) or delver_at(j.cell + Vector2i.DOWN)  # feet or head in the cell
 	return false
 
 
@@ -416,8 +466,8 @@ func _can_work_from(stand: Vector2i, j: Dictionary) -> bool:
 		if absi(stand.x - t.x) <= reach and absi(stand.y - t.y) <= reach:
 			if j.kind == "dig" and stand == t + MOVE_UP:
 				continue  # never dig the tile you stand on
-			if j.kind == "build" and j.what == "floor" and stand == t:
-				continue  # never build a floor where you stand
+			if j.kind == "build" and j.what == "floor" and (stand == t or stand == t + Vector2i.DOWN):
+				continue  # never build a floor where your feet or head are
 			return true
 	return false
 
@@ -490,6 +540,10 @@ func _rescue_stuck() -> void:
 
 func tick(dt: float) -> void:
 	game_time += dt
+	_reach_timer -= dt
+	if _reach_timer <= 0.0:
+		_reach_timer = 1.0
+		update_reachability()
 	_tick_shift(dt)
 	_tick_buildings(dt)
 	ledger.consume("oxygen", float(rules.delver.oxygen_use) * delvers.size() * dt)
@@ -498,7 +552,7 @@ func tick(dt: float) -> void:
 	for id in jobs.keys():
 		if jobs.has(id):
 			var j: Dictionary = jobs[id]
-			j.blocked = _job_blocked(j)
+			j.blocked = _job_blocked(j) or _build_waiting(j)
 			if j.blocked or j.workers.is_empty():
 				continue
 			j.progress += dt * j.workers.size()  # several Delvers on one job = faster (G-025)
@@ -551,6 +605,7 @@ func _tick_delver(d: Dictionary, dt: float) -> void:
 		"idle":
 			d.facing = "towards"
 			if resting:
+				_go_to_bed(d)  # missed the start of rest (e.g. was on the toilet): rest now
 				return
 			d.toilet_need -= dt
 			d.think -= dt
@@ -569,9 +624,10 @@ func _tick_delver(d: Dictionary, dt: float) -> void:
 			else:
 				_release(d)
 		"working":
-			d.facing = "away"
 			if not jobs.has(d.job):
 				_release(d)
+			else:
+				d.facing = _work_facing(d, jobs[d.job])
 		"to_toilet":
 			var b: Dictionary = buildings.get(d.target_building, {})
 			if b.is_empty() or b.occupant != -1:
@@ -626,13 +682,26 @@ func _step_move(d: Dictionary, dt: float) -> void:
 func _start_segment(d: Dictionary) -> void:
 	var nxt: Vector2i = d.path[0]
 	var dx: int = nxt.x - d.cell.x
-	d.jump = absi(dx) == 2
+	d.jump = absi(dx) == 2 or (dx != 0 and nxt.y != d.cell.y)
 	if dx > 0:
 		d.facing = "east"
 	elif dx < 0:
 		d.facing = "west"
 	else:
 		d.facing = "away"  # climbing a ladder
+
+
+func _work_facing(d: Dictionary, j: Dictionary) -> String:
+	## Face the wall being dug or the ladder/floor being built; face away only at machines
+	## or when the work is straight above.
+	if j.kind != "dig" and j.what in building_defs:
+		return "away"
+	var dx: int = j.cell.x - d.cell.x
+	if dx > 0:
+		return "east"
+	if dx < 0:
+		return "west"
+	return "away"
 
 
 func _walk(d: Dictionary, path: Array) -> void:
@@ -653,24 +722,65 @@ func _find_work(d: Dictionary) -> void:
 	var best_dist := 1 << 30
 	for id in jobs:
 		var j: Dictionary = jobs[id]
-		var reach := int(rules.delver.reach)
-		var found := false
-		for t in _job_cells(j):
-			for oy in range(-reach, reach + 1):
-				for ox in range(-reach, reach + 1):
-					var s: Vector2i = t + Vector2i(ox, oy)
-					if search.dist.has(s) and _can_work_from(s, j) and search.dist[s] < best_dist:
-						best_dist = search.dist[s]
-						best_job = id
-						best_cell = s
-						found = true
-		j.unreachable = not found and j.workers.is_empty()
+		if _build_waiting(j):
+			continue
+		var s := _best_stand(search, j)
+		if s.x >= 0 and search.dist[s] < best_dist:
+			best_dist = search.dist[s]
+			best_job = id
+			best_cell = s
 	if best_job == -1:
 		return
-	jobs[best_job].unreachable = false
 	d.job = best_job
 	d.state = "to_job"
 	_walk(d, path_to(search, best_cell))
+
+
+func _best_stand(search: Dictionary, j: Dictionary) -> Vector2i:
+	## Closest cell in this search from which the job can be worked, or (-1, -1).
+	var reach := int(rules.delver.reach)
+	var best := Vector2i(-1, -1)
+	var best_dist := 1 << 30
+	for t in _job_cells(j):
+		for oy in range(-reach, reach + 1):
+			for ox in range(-reach, reach + 1):
+				var s: Vector2i = t + Vector2i(ox, oy)
+				if search.dist.has(s) and _can_work_from(s, j) and search.dist[s] < best_dist:
+					best_dist = search.dist[s]
+					best = s
+	return best
+
+
+func update_reachability() -> void:
+	## G-032 alert, checked against the *planned* map: queued digs count as dug and queued
+	## ladders as built, so a job that will be reachable once earlier work is done is not flagged.
+	## Checked from every Delver, busy or not, so the flags never go stale.
+	var real_m := materials
+	var real_l := ladders
+	var plan_m := materials.duplicate()
+	var plan_l := ladders.duplicate()
+	for j in jobs.values():
+		if j.kind == "dig":
+			plan_m[idx(j.cell)] = EMPTY
+		elif j.kind == "build" and j.what == "ladder":
+			plan_l[idx(j.cell)] = 1
+			plan_m[idx(j.cell)] = EMPTY
+	materials = plan_m
+	ladders = plan_l
+	_rebuild_nav()
+	var searches: Array = []
+	for d in delvers:
+		searches.append(bfs(d.cell))
+	for j in jobs.values():
+		var ok := false
+		for search in searches:
+			if _best_stand(search, j).x >= 0:
+				ok = true
+				break
+		j.unreachable = not ok
+	materials = real_m
+	ladders = real_l
+	_nav_dirty = true
 
 
 func _go_to_toilet(d: Dictionary) -> bool:
