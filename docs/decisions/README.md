@@ -70,6 +70,7 @@ Appendix A part N, Appendix B.
 | G-030 | Delvers never fall or drop off ledges; they cross only one-tile gaps or via ladders. No fall damage. | Conor 2026-12-19 |
 | G-031 | An unreachable job shows one simple, eye-catching notification that leads to the place; no wider alert system. | Conor 2026-12-19 |
 | G-032 | Tiles are intended to be larger on screen than Oxygen Not Included's, so worlds have fewer tiles. | Conor 2026-12-19 |
+| G-033 | Dig safety: never dig the tile you stand on; a tile with anyone on it waits until clear; paths avoid tiles being dug; fallback = instant move to nearest standable tile, no fall, no damage. | Conor 2026-12-19 (chose the simplest, smoothest option) |
 | G-029 | Rest is the last 1 minute of each 4-minute Shift at 1×. | Conor 2026-12-19 (resolves O-005) |
 
 ## Open questions

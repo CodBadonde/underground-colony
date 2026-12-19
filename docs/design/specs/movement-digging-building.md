@@ -33,6 +33,12 @@ _Reference point when stuck: Oxygen Not Included, simplified and optimised for m
 - In dig mode, tapping a tile adds it to the dig queue (tap again to remove — assumption).
 - Idle Delvers are assigned to dig and go to the closest reachable queued tile.
 - Several Delvers can dig the same tile at once to dig it faster.
+- **Dig safety (G-033):** a Delver never digs the tile it is standing on; it digs from a
+  neighbouring standable tile within reach. A queued tile that any Delver is standing on is
+  not finished while occupied (work pauses until the tile is clear), and pathfinding does not
+  choose a tile that is being dug as a place to stand. Fallback if floor still disappears under
+  a Delver: move them instantly to the nearest standable reachable tile, with no fall and no
+  damage; if none exists, show the simple "Can't reach" notification.
 
 ## Buildings
 - Placed on the grid inside dug-out (empty) space. Every tile of the footprint must be free.
