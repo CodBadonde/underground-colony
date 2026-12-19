@@ -11,6 +11,10 @@ var sprite := Sprite2D.new()
 var smoke := AnimatedSprite2D.new()
 var tex := {}
 var _t := randf() * 10.0
+var _sfx := AudioStreamPlayer2D.new()
+var _sfx_timer := 0.0
+static var _clinks: Array = []
+static var _knocks: Array = []
 var _spread := 0.0  # sideways nudge so Delvers sharing a tile don't hide each other
 
 
@@ -30,6 +34,14 @@ func setup(p_d: Dictionary, p_sim: SimWorld) -> void:
 	smoke.position = Vector2(0, -150)
 	smoke.visible = false
 	add_child(smoke)
+	if _clinks.is_empty():
+		for i in range(1, 4):
+			_clinks.append(load("res://audio/sfx/pick_clink_%d.wav" % i))
+		for i in range(1, 3):
+			_knocks.append(load("res://audio/sfx/hammer_knock_%d.wav" % i))
+	_sfx.max_distance = 3000.0
+	_sfx.volume_db = -8.0
+	add_child(_sfx)
 	z_index = 5
 
 
@@ -62,6 +74,7 @@ func _process(dt: float) -> void:
 	else:
 		sprite.scale = Vector2(1.0, 1.0 + 0.012 * sin(_t * 2.5))  # idle breathing
 	var working: bool = d.state == "working"
+	_tick_sound(dt, working)
 	smoke.visible = working
 	if working and not smoke.is_playing():
 		smoke.play()
@@ -101,3 +114,19 @@ func _draw_sleeping(feet: Vector2) -> void:
 		position = feet
 		sprite.position = Vector2(0, -w / 2.0)
 	sprite.scale = Vector2(0.95, 0.95)
+
+
+func _tick_sound(dt: float, working: bool) -> void:
+	## Placeholder sounds (tools/make_sfx.py): pick clinks while digging, knocks while building.
+	if not working or not sim.jobs.has(d.job):
+		_sfx_timer = randf() * 0.3
+		return
+	_sfx_timer -= dt
+	if _sfx_timer > 0.0:
+		return
+	var digging: bool = sim.jobs[d.job].kind == "dig"
+	var pool: Array = _clinks if digging else _knocks
+	_sfx.stream = pool[randi() % pool.size()]
+	_sfx.pitch_scale = randf_range(0.92, 1.08)
+	_sfx.play()
+	_sfx_timer = randf_range(0.55, 0.75) if digging else randf_range(0.45, 0.6)

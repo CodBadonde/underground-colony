@@ -79,6 +79,12 @@ Appendix A part N, Appendix B.
 | G-038 | World generation places materials in clustered bodies with a minimum size, not scattered single tiles; rarer materials appear as 1–2 tiles near the start and in larger amounts further away. Back wall is flat dark for now. | Conor 2026-12-19 (input to the world-generation spec, O-020) |
 | G-039 | One interior (fully surrounded) tile per material for now; interior variants only if repetition becomes a problem later. | Conor 2026-12-19 |
 | G-040 | Toilet shows vacant (door open) / occupied (door shut) images; the Delver using it is hidden. Oxygen generator turns algae into oxygen stored in the central ledger. | Conor 2026-12-19 |
+| G-041 | Delvers need **two tiles of headroom** (they are drawn 1.5 tiles tall), so tunnels are at least 2 high. They can **jump up one tile** (needs room above the head) and, as its reverse, **hop down one tile** so a jump-up is never a one-way trap. Still no falling further (G-030). | Conor 2026-12-19 playtest (hop-down added by Account A so paths stay two-way; Conor to confirm) |
+| G-042 | Ladders, floors and buildings can be placed over natural ground (like ONI): the ground in the space is queued for digging first, then built. The space must be free of built floor, ladders, buildings and other builds; buildings still need ground under every column. | Conor 2026-12-19 playtest |
+| G-043 | Facing while working: digging or building a ladder/floor faces the work (east/west; away only when it is straight above); working at a machine/building faces away. Refines G-028. | Conor 2026-12-19 playtest |
+| G-044 | Rest is a state, not only a start trigger: a Delver who is busy when rest starts (e.g. on the toilet) goes to rest as soon as they are free, however late in the rest period. | Conor 2026-12-19 playtest |
+| G-045 | Unreachable-job alert is judged against the planned map (queued digs count as dug, queued ladders as built) from every Delver, refreshed each game second, so jobs waiting on other queued work are not flagged. Refines G-031. | Conor 2026-12-19 playtest |
+| G-046 | Work makes sound: pick clinks while digging, knocks while building. Current sounds are synthesized placeholders (`tools/make_sfx.py`) until real audio is supplied. | Conor 2026-12-19 playtest |
 | G-029 | Rest is the last 1 minute of each 4-minute Shift at 1×. | Conor 2026-12-19 (resolves O-005) |
 
 ## Open questions

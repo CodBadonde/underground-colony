@@ -16,7 +16,10 @@ _Last updated: 2026-12-19 by Account A_
   Conor's tile sets, digging (tap to queue, tap again to cancel), building ladders, floors, beds,
   toilets and an oxygen generator (needs algae; raises oxygen), shift rest with sleep in beds or on
   the floor, toilet visits, can't-reach alert, oxygen meter with ▲/▼ trend refreshed every 5 s.
-- 29 headless tests pass. CI workflows: tests on every push; Android debug APK published to the
+- Playtest feedback round 1 applied (G-041 to G-046): 2-tile headroom, jump up/hop down one tile,
+  facing the work, rest after toilet, build over natural ground, planned-map can't-reach alert,
+  placeholder dig/build sounds.
+- 44 headless tests pass. CI workflows: tests on every push; Android debug APK published to the
   GitHub pre-release "playtest" on every push to `main`.
 
 ## Work in progress
@@ -27,7 +30,7 @@ _Last updated: 2026-12-19 by Account A_
 
 ## Exact next step
 
-1. Wait for Conor's feedback on the playtest APK; turn each point into an issue.
+1. Wait for Conor's feedback on the round-1 APK. Open question: Conor to confirm hop-down (G-041).
 2. Open stage 0 items not covered: #6 tile-size test sign-off on the phone, #7 coding conventions
    (write them into `docs/architecture/README.md`).
 3. Then stage 1 (#9 design inputs) properly, replacing D-013 placeholder numbers.
@@ -39,7 +42,9 @@ _Last updated: 2026-12-19 by Account A_
 ## Known problems
 
 - Numbers are placeholders (oxygen use 0.25/s per Delver, generator +1.5/s using 0.1 algae/s).
-- Tiles out of 5×5 reach show the can't-reach alert; there is no way yet to tell the Delvers to build a ladder automatically.
+- Tiles out of 5×5 reach (even after planned work) show the can't-reach alert; Delvers don't plan their own ladders.
+- Both Delvers usually work the same job together (allowed by G-025, but may look odd).
+- Sounds are synthesized placeholders.
 - No saving yet: closing the app restarts the world.
 - Only one Android key (debug). Fine for playtests.
 
