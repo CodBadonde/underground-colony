@@ -49,3 +49,11 @@ Icons: square transparent PNG, 256 × 256, simple bold silhouette, no text, same
 - Alert: "can't reach" (warning symbol).
 Game art (sized in tiles as above): ladder (1 × 1, must tile vertically), built floor tile
 (1 × 1, may reuse the terrain edge style), smoke-cloud work effect (4–6 frames).
+
+### Received 2026-12-19 (one sheet)
+Source: `game/assets/source_sheets/ui_sheet_2026-12-19.png` (1152 × 864, transparent), split with
+`tools/split_ui_sheet.py` into `ui/buttons/`, `ui/resources/`, `ui/alerts/`, `buildings/basic/`
+(ladder, built floor) and `effects/smoke/` (5 frames on a shared centred canvas).
+All items above are covered. Items are ~124 px, below the requested 256 px: fine for the first
+loop; larger individual versions can replace them later without code changes. Ladder stacks
+vertically acceptably (checked).
