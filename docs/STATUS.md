@@ -13,15 +13,20 @@ Conor 2026-12-19. Tag `stage-0-complete` not yet created: tag pushes are refused
 ## State of the repository
 
 - Godot 4.8 project in `game/` (landscape, ~10 tiles tall at minimum zoom). See `docs/architecture/README.md` for the code map.
-- First playtest: start room with the elevator, Miner and Builder, mud/copper/algae terrain using
-  Conor's tile sets, digging (tap to queue, tap again to cancel), building ladders, floors, beds,
-  toilets and an oxygen generator (needs algae; raises oxygen), shift rest with sleep in beds or on
-  the floor, toilet visits, can't-reach alert, oxygen meter with ▲/▼ trend refreshed every 5 s.
-- Playtest feedback round 1 applied (G-041 to G-046): 2-tile headroom, jump up/hop down one tile,
-  facing the work, rest after toilet, build over natural ground, planned-map can't-reach alert,
-  placeholder dig/build sounds.
-- 44 headless tests pass. CI workflows: tests on every push; Android debug APK published to the
-  GitHub pre-release "playtest" on every push to `main`.
+- **Base loop playtest (v0.2.0, PR "Stage 1: base loop playtest")** — Conor's 4-step plan built in one APK:
+  1. Fixes #12 (jump up into a dug 2-high step), #13 (gap jump over a ladder), #14 (art never wider
+     than its footprint), #16 (reach 3 wide × 4 tall, whole body), all rates shown per game minute.
+  2. All 12 archetypes with 9 skills, aptitudes (XP speed) and XP from work; needs health, toilet,
+     hunger, washing, sleep in that priority; tap a Delver (or its portrait on the left) for the stats
+     screen (skill rows coloured by aptitude with a text label, needs bars).
+  3. Machines: hand crank (operator) and coal generator, battery bank, spring + hand pump (operator) +
+     water tank, algae and water oxygen generators + oxygen tank, grow beds (plant/harvest), grill
+     (operator), food storage, wash station, on/off switch with OFF marker. Tap a building for its
+     status, uses/makes per minute, switch and remove. Tap a queued job for priority (1-5) and cancel.
+  4. Shift Summary on Conor's panel frame at each rest; every 5th Shift pick 1 of 3 recruits (or none).
+     One save slot: autosave after the summary, on leaving the app, and from the menu (☰). New colony from the menu.
+  - Quick pop-ups (build menu, building/job/inventory) don't pause; full-screen screens do (G-048).
+- 69 headless tests pass. CI: tests on every push; Android debug APK published to the "playtest" pre-release on every push to `main`.
 
 ## Work in progress
 
@@ -31,32 +36,25 @@ Conor 2026-12-19. Tag `stage-0-complete` not yet created: tag pushes are refused
 
 ## Exact next step
 
-1. Conor confirmed the stage 1 answers (G-047 to G-056; rates per game minute; reach 3 × 3).
-   **He asked to pause building** while the base game loop is designed and he makes art:
-   see `docs/design/specs/base-loop.md` (answers recorded as G-057 to G-060). **Art batches 2 and 3 received** (see `specs/art-assets.md`): base-loop machines, grill,
-   hand crank, elevator door frames, all 12 archetype characters, UI panel frame and controls sheet,
-   research bench, terrain sets for iron, silver, fossil (lime), sand and a rare mineral, backgrounds removed. Still missing:
-   grill off, off/working states for the pumps and water-oxygen generator. Next step when it arrives: import it, then plan stage 1/2 issues around the loop.
-2. Then stage 1 issues, plus #7 conventions and playtest fixes #12-#14 (moved from stage 0).
-   Open question: Conor to confirm hop-down (G-041).
-2. Open stage 0 items not covered: #6 tile-size test sign-off on the phone, #7 coding conventions
-   (write them into `docs/architecture/README.md`).
-3. Then stage 1 (#9 design inputs) properly, replacing D-013 placeholder numbers.
+1. Wait for Conor's playtest of v0.2.0 on his phone, then turn feedback into issues.
+2. Open stage-1 leftovers: #6 tile-size sign-off on the phone, #7 coding conventions (write them into
+   `docs/architecture/README.md`), tag `stage-0-complete` on fcbb1d9 from a machine that can push tags.
+3. Then the stage 1 test gate (`docs/stages/stage-01-core-simulation.md`).
 
 ## Waiting on Conor
 
-- Playtest feedback from his phone (sizes, feel, speed, oxygen numbers).
+- Playtest feedback on v0.2.0 (balance numbers are placeholders: D-013).
+- Art still missing: grill off state, off/working states for pumps and the water oxygen generator,
+  resource icons for iron ore, silver ore, lime, sand, rare mineral (inventory shows text only).
 
 ## Known problems
 
-- Open from Conor's round-2 playtest (fix in a later update, his call): #12 no jump up into a dug 2-high step,
-  #13 no gap jump over a ladder, #14 oxygen generator/toilet art overhangs its floor.
-- Numbers are placeholders (oxygen use 0.25/s per Delver, generator +1.5/s using 0.1 algae/s).
-- Tiles out of 5×5 reach (even after planned work) show the can't-reach alert; Delvers don't plan their own ladders.
-- Both Delvers usually work the same job together (allowed by G-025, but may look odd).
-- Sounds are synthesized placeholders.
-- No saving yet: closing the app restarts the world.
-- Only one Android key (debug). Fine for playtests.
+- All numbers are placeholders (game_rules.json, buildings.json, archetypes.json).
+- No oxygen means Delvers lose health and collapse; they only recover once oxygen returns.
+- Delvers don't plan their own ladders; jobs out of reach show the can't-reach alert.
+- Direct job-to-Delver assignment not built (Delvers pick by priority, distance and skill).
+- Sounds are synthesized placeholders. Only one Android key (debug).
+- Save format: `user://colony.save` (var_to_str of `SimWorld.to_save()`, version 1), `.bak` kept.
 
 ## How to test the current build
 

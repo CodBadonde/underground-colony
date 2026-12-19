@@ -39,15 +39,24 @@ _To be written in stage 0 (naming, signals vs. event bus, autoload list, file si
 - `game/data/*.json` — all tunable numbers: materials, costs, build/dig times, oxygen rates, shift
   length, start inventory (`game_rules.json`); building footprints, draw sizes and costs (`buildings.json`);
   47-blob mask → sheet cell (`tileset_layout.json`).
-- `game/scripts/sim/ledger.gd` — central ledger (G-013). "basic" cost pays from dirt, then stone.
-- `game/scripts/sim/sim_world.gd` — grid, world generation (start room with the elevator), walking
-  (floors, 1-tile gap jumps, ladders, no falling), job queue (dig, build, deconstruct, cancel/refund,
-  dig/build safety, 5×5 reach), buildings producing/consuming, Delver needs (toilet, shift rest, beds).
-- `game/scripts/view/` — terrain TileMapLayer, buildings/ladders/job markers, Delvers (code-driven
-  bounce/lean/squash, smoke while working, sleeping pose), touch camera (pan, pinch, min zoom = 10 tiles tall).
-- `game/scripts/ui/hud.gd` — resources bar, oxygen meter with trend (sampled every 5 s, per game second),
-  tool buttons, build menu, inventory, speed buttons, "can't reach" alert.
-- `game/scripts/main.gd` — wires it together; fixed 0.1 s simulation sub-steps × speed.
+- `game/data/archetypes.json` — 9 skills, aptitudes (XP multipliers and colours), XP per activity, 12 archetype starting profiles, recruit names.
+- `game/scripts/sim/ledger.gd` — central ledger (G-013). "basic" cost pays from dirt, then stone. Capacity = base + storage buildings; made/used per game minute (only tracked production counts as "made").
+- `game/scripts/sim/skills.gd` — XP curve (25 + 8L + 0.8L²), work speed by level, starting skills.
+- `game/scripts/sim/sim_world.gd` — grid, world generation (start room, elevator, springs, ores),
+  walking (jump up/hop down one tile, gap jumps incl. over ladders, ladders, no falling), jobs
+  (dig, build, deconstruct, auto operate/plant/harvest, priority 1-5, 3×4 reach), machines
+  (inputs/outputs per minute, operators, storage-full and power hysteresis, on/off), crops, needs
+  (priority order, urgent interrupts with resume), Shift timing, summary and recruits, `to_save()`/`from_save()`.
+- `game/scripts/view/` — terrain TileMapLayer; world_view (springs, ladders, job markers and priority badges,
+  building sprites with animation frames, crops, OFF marker, selection); Delvers (code-driven motion,
+  smoke and sounds for dig/build/plant/harvest, eating, collapsed, sleeping); touch camera.
+- `game/scripts/ui/` — `ui_kit.gd` (control helpers), `hud.gd` (oxygen/power/water bars with per-minute
+  rates, resources, Shift clock, warnings, Delver portraits, tools, build menu by category, speed),
+  `info_panel.gd` (quick building/job/inventory pop-ups, never pause), `screens.gd` (Delver stats,
+  Shift Summary with recruits, menu — on the panel frame, pause the game).
+- `game/scripts/main.gd` — wires it together; fixed 0.1 s simulation sub-steps × speed; tap routing;
+  saving to `user://colony.save` (temp file then rename, previous kept as `.bak`; autosave after the
+  Shift Summary, on app pause/close/focus loss, from the menu; loaded on start).
 
 ## Art pipeline
 Source art stays untouched in `game/assets/` (Godot ignores it via `.gdignore`). Run

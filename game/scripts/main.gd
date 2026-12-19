@@ -1,8 +1,9 @@
 extends Node2D
-## First playtest: wires the simulation to the views, camera and HUD.
+## Wires the simulation to the views, camera and HUD, and saves the colony (G-054).
 
 const T := 256.0
 const MAX_STEP := 0.1   # simulation sub-step in game seconds
+const SAVE_PATH := "user://colony.save"
 
 var sim := SimWorld.new()
 var rules: Dictionary
@@ -11,12 +12,14 @@ var terrain: TileMapLayer
 var world_view: Node2D
 var camera: Camera2D
 var hud: CanvasLayer
+var _starting_new := false
 
 
 func _ready() -> void:
 	rules = _json("res://data/game_rules.json")
 	sim.setup(rules, _json("res://data/buildings.json"))
 	sim.generate(int(rules.world.seed))
+	var loaded := load_game()
 
 	terrain = TileMapLayer.new()
 	terrain.set_script(load("res://scripts/view/terrain_view.gd"))
@@ -41,6 +44,11 @@ func _ready() -> void:
 	hud.setup(sim, rules)
 	hud.speed_changed.connect(func(s): speed = s)
 	hud.focus_requested.connect(func(p): camera.focus(p))
+	hud.selection_changed.connect(func(id): world_view.selected_building = id)
+	hud.save_requested.connect(_save_from_menu)
+	hud.new_game_requested.connect(new_game)
+	if loaded:
+		hud.toast("Welcome back. Shift %d" % sim.shift_number)
 
 
 func _process(delta: float) -> void:
@@ -66,9 +74,62 @@ func _on_tap(world_pos: Vector2) -> void:
 			if not sim.cancel_at(c):
 				why = sim.queue_deconstruct(c)
 		_:
+			hud.world_tap(world_pos)
 			return
 	if why != "":
 		hud.toast(why)
+
+
+# ---------------------------------------------------------------- saving (G-054)
+
+func _notification(what: int) -> void:
+	# Leaving the app saves (one slot for now; three later).
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST \
+			or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if is_node_ready() and not _starting_new:
+			save_game()
+
+
+func save_game() -> bool:
+	## Written to a temporary file first, then swapped in, keeping the last good save as .bak.
+	var tmp := SAVE_PATH + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(var_to_str(sim.to_save()))
+	f.close()
+	var dir := DirAccess.open("user://")
+	var fname := SAVE_PATH.get_file()
+	if dir.file_exists(fname):
+		if dir.file_exists(fname + ".bak"):
+			dir.remove(fname + ".bak")
+		dir.rename(fname, fname + ".bak")
+	return dir.rename(fname + ".tmp", fname) == OK
+
+
+func load_game() -> bool:
+	for path in [SAVE_PATH, SAVE_PATH + ".bak"]:
+		if not FileAccess.file_exists(path):
+			continue
+		var data = str_to_var(FileAccess.get_file_as_string(path))
+		if data is Dictionary and sim.from_save(data):
+			return true
+	return false
+
+
+func _save_from_menu() -> void:
+	var ok := save_game()
+	if hud.screens:
+		hud.screens.save_note = ("Saved at %s" % Time.get_time_string_from_system().left(5)) if ok else "Could not save"
+
+
+func new_game() -> void:
+	_starting_new = true
+	var dir := DirAccess.open("user://")
+	for n in ["colony.save", "colony.save.bak", "colony.save.tmp"]:
+		if dir.file_exists(n):
+			dir.remove(n)
+	get_tree().reload_current_scene()
 
 
 func _json(path: String) -> Dictionary:
