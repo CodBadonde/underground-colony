@@ -10,3 +10,4 @@ Newest first. Every session appends one row before it ends, even if it was cut s
 | 2026-12-19 | A | 0→1 | Recorded Conor's stage 0 sign-off (tag push refused from cloud; pending), closed the milestone, moved #7 and #12-#14 to stage 1. | `main` | Write the stage 1 proposal (#9) for Conor. |
 | 2026-12-19 | A | 1 | Wrote the stage 1 design-input proposal (#9). | `stage-1/design-inputs` | Wait for Conor's OK, then record decisions and open stage 1 issues. |
 | 2026-12-19 | A | 1 | Recorded Conor's stage 1 answers; drafted base loop and art list; reach change logged as an issue. | `stage-1/record-decisions` | Get Conor's answers on `specs/base-loop.md` and O-051. |
+| 2026-12-19 | A | 1 | Recorded G-057 to G-060 (body reach 3×4, no thirst, hand crank then coal, plant/harvest jobs); sent Conor the art list. | `stage-1/loop-answers` | Import Conor's art when it arrives; plan loop issues. |

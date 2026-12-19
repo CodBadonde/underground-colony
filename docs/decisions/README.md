@@ -95,6 +95,10 @@ Appendix A part N, Appendix B.
 | G-054 | Saves: one local slot for now, saved at every Shift end, when leaving the app and from a save button; versioned JSON with atomic write. Later: **3 slots** with new game, load and delete. | Conor 2026-12-19 (resolves O-032 for now) |
 | G-055 | Accessibility basics: big touch buttons (≥ 48 dp), readable text with outline/panel, warnings always icon + colour, never colour alone. | Conor 2026-12-19 (resolves O-045 basics) |
 | G-056 | **Reach is 3 × 3**: Delvers dig and build only on tiles next to them (1 tile away, including diagonals). Replaces G-024's 5 × 5. Up/down reach may be revisited later. How it applies to a 2-tile-tall Delver: see O-051. | Conor 2026-12-19 |
+| G-057 | Reach counts from both body tiles (feet and head), so it is **3 wide × 4 tall**: one tile left/right, one below the feet, one above the head. | Conor 2026-12-19 (resolves O-051) |
+| G-058 | **No thirst need.** Water is a colony resource for machines, growing, washing and recipes. | Conor 2026-12-19 |
+| G-059 | Power: a **hand-crank generator** worked by a Delver (like ONI's running wheel) as the first, early-game source, then a **coal generator**; coal is a base terrain material (Conor has coal tile sets). | Conor 2026-12-19 |
+| G-060 | Grow beds: planting and harvesting are jobs; no constant tending. | Conor 2026-12-19 |
 | G-029 | Rest is the last 1 minute of each 4-minute Shift at 1×. | Conor 2026-12-19 (resolves O-005) |
 
 ## Open questions
@@ -153,5 +157,5 @@ the master document's recommendation where it gives one.
 | O-048 | Needs | What low needs actually do to a Delver (e.g. low rest: health loss, medic visit, sleeping through a Shift, slower work?). Applies to all needs. | Revisit when needs are balanced, before stage 5. | 5 | Open |
 | O-049 | Resources | "Algae" is a terrain material yielding algae, not in the design catalogue. Add Algae as a resource, or treat it as Plant Matter? | Conor. | 2 | Open |
 | O-050 | Art | Delver draw height. | Resolved: drawn 1.5 tiles tall, gameplay size 1 tile (Conor 2026-12-19). Building sizes still being tuned in `specs/art-assets.md`. | 0 | Decided |
-| O-051 | Reach | With Delvers 2 tiles tall, is the 3 × 3 reach measured from the feet tile only, or from both body tiles (feet and head: 3 wide × 4 tall)? Feet-only means they can't dig the tile above their head, so they can't dig stairs upward. | Recommendation: both body tiles. Conor to confirm. | 1 | Open |
+| O-051 | Reach | With Delvers 2 tiles tall, is the 3 × 3 reach measured from the feet tile only, or from both body tiles (feet and head: 3 wide × 4 tall)? Feet-only means they can't dig the tile above their head, so they can't dig stairs upward. | Resolved: whole body, 3 wide × 4 tall (G-057). | 1 | Decided |
 | O-045 | Accessibility | Colour-blind support, text scaling, touch target sizes, motion, contrast. | Resolved (basics): G-055. | 1 | Decided |

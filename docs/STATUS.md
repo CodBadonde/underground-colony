@@ -33,8 +33,8 @@ Conor 2026-12-19. Tag `stage-0-complete` not yet created: tag pushes are refused
 
 1. Conor confirmed the stage 1 answers (G-047 to G-056; rates per game minute; reach 3 × 3).
    **He asked to pause building** while the base game loop is designed and he makes art:
-   see `docs/design/specs/base-loop.md` (draft, 4 questions for Conor). Next step: get his answers,
-   record them, then plan stage 1/2 issues around the loop. Open: O-051 (reach from feet or whole body).
+   see `docs/design/specs/base-loop.md` (answers recorded as G-057 to G-060). **Waiting on Conor's art**
+   (list in base-loop.md). Next step when it arrives: import it, then plan stage 1/2 issues around the loop.
 2. Then stage 1 issues, plus #7 conventions and playtest fixes #12-#14 (moved from stage 0).
    Open question: Conor to confirm hop-down (G-041).
 2. Open stage 0 items not covered: #6 tile-size test sign-off on the phone, #7 coding conventions
