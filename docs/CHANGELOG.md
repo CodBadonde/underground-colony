@@ -4,6 +4,7 @@ Newest first. One line per merged change: date, stage, summary, PR or commit.
 
 | Date | Stage | Change | Ref |
 | --- | --- | --- | --- |
+| 2026-12-19 | 0 | First playtest build: Godot 4.8 project, simulation core with tests, terrain/buildings/Delvers using Conor's art, HUD with oxygen trend, CI tests and Android APK workflow (D-006, D-013). | `stage-0/first-playtest` |
 | 2026-12-19 | 0 | Added UI buttons, resource icons, alert, ladder, built floor and smoke frames (split from one sheet). | direct to main |
 | 2026-12-19 | 0 | Added first character and building art (miner, builder, elevator, bed, planter, toilet, oxygen generator) and art-assets spec. | direct to main |
 | 2026-12-19 | 0 | Added algae, mud and copper terrain sheets (47-blob, 8×6 × 512 px), layout spec and mask checker. | direct to main |

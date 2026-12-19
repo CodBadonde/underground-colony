@@ -1,0 +1,17 @@
+{
+  "_note": "Placeholder numbers for the first playtest. Rates are per game second (1x speed = real time).",
+  "materials": {
+    "mud":    {"id": 1, "sheet": "res://art/tiles/mud.png",    "dig_time": 3.0, "yields": {"dirt": 10, "water": 2}},
+    "copper": {"id": 2, "sheet": "res://art/tiles/copper.png", "dig_time": 4.5, "yields": {"stone": 10, "copper": 2}},
+    "algae":  {"id": 3, "sheet": "res://art/tiles/algae.png",  "dig_time": 3.0, "yields": {"dirt": 5, "algae": 5}}
+  },
+  "built_floor": {"cost": {"basic": 10}, "build_time": 2.0, "dig_time": 2.0, "yields": {"stone": 5}},
+  "ladder": {"cost": {"basic": 5}, "build_time": 1.5},
+  "basic_resources": ["dirt", "stone"],
+  "resources": ["dirt", "stone", "water", "copper", "algae", "oxygen"],
+  "start_inventory": {"dirt": 60, "stone": 60, "water": 0, "copper": 0, "algae": 0, "oxygen": 600},
+  "capacity": {"oxygen": 1000},
+  "delver": {"walk_speed": 2.5, "oxygen_use": 0.25, "toilet_interval": 150.0, "toilet_time": 8.0, "reach": 2},
+  "shift": {"length": 240.0, "rest": 60.0},
+  "world": {"width": 60, "height": 36, "seed": 12345}
+}

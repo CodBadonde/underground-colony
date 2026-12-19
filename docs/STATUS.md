@@ -7,15 +7,17 @@ _Last updated: 2026-12-19 by Account A_
 
 ## Current stage
 
-**Stage 0 — Foundation** (milestone "Stage 0 — Foundation"). See `docs/stages/stage-00-foundation.md`.
+**Stage 0 — Foundation**, plus a first playtest slice of stages 1–2 that Conor asked for (D-013).
 
 ## State of the repository
 
-- GitHub labels, ten stage milestones and issues #1–#9 created.
-- Handoff system in place: `CLAUDE.md`, this file, roadmap, decision register, stage files,
-  issue and PR templates, the master design document in `docs/design/`.
-- **No Godot project yet.** `game/` does not exist.
-- No art has been committed yet. Conor will supply an art sheet and the terrain tile sets.
+- Godot 4.8 project in `game/` (landscape, ~10 tiles tall at minimum zoom). See `docs/architecture/README.md` for the code map.
+- First playtest: start room with the elevator, Miner and Builder, mud/copper/algae terrain using
+  Conor's tile sets, digging (tap to queue, tap again to cancel), building ladders, floors, beds,
+  toilets and an oxygen generator (needs algae; raises oxygen), shift rest with sleep in beds or on
+  the floor, toilet visits, can't-reach alert, oxygen meter with ▲/▼ trend refreshed every 5 s.
+- 29 headless tests pass. CI workflows: tests on every push; Android debug APK published to the
+  GitHub pre-release "playtest" on every push to `main`.
 
 ## Work in progress
 
@@ -25,22 +27,27 @@ _Last updated: 2026-12-19 by Account A_
 
 ## Exact next step
 
-1. Pick up the stage 0 issues in order, starting with #1 (Godot project skeleton; pin the
-   current stable 4.x version as D-006). Then #2 tests, #3 CI, #4 Android export, #7 conventions.
-2. #5 (terrain import and test room) and #6 (tile-size test) wait for Conor's art sheet and first tile set.
-3. #9 prepares stage 1 design inputs.
+1. Wait for Conor's feedback on the playtest APK; turn each point into an issue.
+2. Open stage 0 items not covered: #6 tile-size test sign-off on the phone, #7 coding conventions
+   (write them into `docs/architecture/README.md`).
+3. Then stage 1 (#9 design inputs) properly, replacing D-013 placeholder numbers.
 
 ## Waiting on Conor
 
-- Art sheet and the first terrain tile set (needed for the stage 0 tile-size test).
+- Playtest feedback from his phone (sizes, feel, speed, oxygen numbers).
 
 ## Known problems
 
-None yet.
+- Numbers are placeholders (oxygen use 0.25/s per Delver, generator +1.5/s using 0.1 algae/s).
+- Tiles out of 5×5 reach show the can't-reach alert; there is no way yet to tell the Delvers to build a ladder automatically.
+- No saving yet: closing the app restarts the world.
+- Only one Android key (debug). Fine for playtests.
 
 ## How to test the current build
 
-Nothing to test yet.
+- Phone: open the GitHub release "playtest" and install `underground-colony.apk` (allow installs from the browser when asked).
+- Desktop: open `game/project.godot` in Godot 4.8 and press Play (mouse acts as touch).
+- Tests: see `docs/architecture/README.md`.
 
 ## Which account am I?
 
