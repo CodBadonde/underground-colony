@@ -8,3 +8,4 @@ Newest first. Every session appends one row before it ends, even if it was cut s
 | 2026-12-19 | A | 0 | Built the first playtest Conor asked for (elevator start room, digging, building, oxygen generator, beds, toilets, oxygen trend). Added CI tests and the Android APK release workflow. | `stage-0/first-playtest` | Collect Conor's playtest feedback as issues; finish #6/#7. |
 | 2026-12-19 | A | 0 | Applied Conor's first playtest feedback (G-041 to G-046). | `stage-0/playtest-feedback-1` | Collect round-1 feedback; confirm hop-down with Conor. |
 | 2026-12-19 | A | 0→1 | Recorded Conor's stage 0 sign-off (tag push refused from cloud; pending), closed the milestone, moved #7 and #12-#14 to stage 1. | `main` | Write the stage 1 proposal (#9) for Conor. |
+| 2026-12-19 | A | 1 | Wrote the stage 1 design-input proposal (#9). | `stage-1/design-inputs` | Wait for Conor's OK, then record decisions and open stage 1 issues. |
