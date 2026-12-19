@@ -82,3 +82,22 @@ Files in `game/assets/`. "My reading" = what Account A took each image to be; Co
 **Still missing from the list:** hand-crank generator (idle, two crank positions), grill (off, cooking),
 OFF/working states for the machines (pumps, generators, water-oxygen generator), coal generator off,
 transparent versions of the elevator, bed and planter (and ideally of the three JPGs above).
+
+## Batch 3 (received 2026-12-19)
+
+- **Grill:** `buildings/grill/grill_cooking_sheet.jpg` (4 cooking frames). Cut out and split into
+  `grill_cooking_1..4.png`. No "off" frame yet.
+- **Hand-crank generator:** `buildings/hand_crank_generator/hand_crank_sheet.png` (4 crank positions),
+  split into `hand_crank_1..4.png`. Frame 1 doubles as idle.
+- **Elevator doors:** `buildings/elevator/elevator_frame_1..4.jpg`, open → closed → locked.
+- **Characters** (front, back, east side; west = east flipped), as `characters/<archetype>/<archetype>_towards_away_east.png`:
+  farmer, scientist (lab coat, goggles), mechanic (goggles, coveralls), cook, medic, explorer, rancher
+  (cowboy hat, lasso), electrician (blue hair, cables), botanist. With miner and builder that is 11 of
+  the 12 design archetypes; **Survivor** is still missing. Archetype names are Account A's reading.
+
+### Background removal
+`tools/remove_black_bg.py` cuts art out of black backgrounds and writes a transparent `.png` next to each
+`.jpg` (originals kept). Done for: elevator (open + 4 frames), bed, planter, mushroom stages (also split into
+`mushroom_planted/growing/ready.png`), water-oxygen generator, battery bank, grill. Smoke on the grill stays
+solid grey (it sits against the dark back wall, so it reads fine). When the loop is built, point
+`tools/make_runtime_art.py` at these PNGs instead of keying the JPGs.
