@@ -1,6 +1,6 @@
 # Base game loop — first draft
 
-**Status:** Draft by Account A, 2026-12-19, for Conor to shape. Nothing here is decided until Conor
+**Status:** Draft by Account A, 2026-12-19; Conor answered the four questions the same day (G-057 to G-060): no thirst, hand crank then coal, plant/harvest jobs, art first. Nothing here is decided until Conor
 confirms it (then it becomes G- rows in `docs/decisions/README.md`). Conor asked to think this
 through, and to make the art, before more building.
 
@@ -77,9 +77,10 @@ Everything at the same style and scale as the existing buildings. "States" are s
 | Basic grill | off, cooking | 2 × 2 |
 | Food storage | 1 | 2 × 2 |
 | Wash station | 1 | 1 × 2 |
-| Basic generator | off, running | 2 × 2 |
+| Hand-crank generator | idle, cranking (2 crank positions) | 2 × 2 |
+| Coal generator | off, running | 2 × 2 |
 | Battery | 1 (maybe charge levels later) | 1 × 2 |
-| Coal tile set (if coal) | 47-piece sheet like mud/copper/algae | — |
+| Coal tile set | 47-piece sheet like mud/copper/algae (Conor has it) | — |
 | Resource icons | water (have), raw mushroom, cooked meal, ration, coal, power | HUD size |
 | Need icons | hunger, toilet, hygiene, rest, health | HUD size |
 | Warning icons | no oxygen, no food, no water, no power | HUD size |
