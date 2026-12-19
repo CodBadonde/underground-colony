@@ -35,7 +35,7 @@ Conor 2026-12-19. Tag `stage-0-complete` not yet created: tag pushes are refused
    **He asked to pause building** while the base game loop is designed and he makes art:
    see `docs/design/specs/base-loop.md` (answers recorded as G-057 to G-060). **Art batches 2 and 3 received** (see `specs/art-assets.md`): base-loop machines, grill,
    hand crank, elevator door frames, all 12 archetype characters, UI panel frame and controls sheet,
-   research bench, terrain sets for iron, quartz, limestone, sand and a rare mineral, backgrounds removed. Still missing:
+   research bench, terrain sets for iron, silver, fossil (lime), sand and a rare mineral, backgrounds removed. Still missing:
    grill off, off/working states for the pumps and water-oxygen generator. Next step when it arrives: import it, then plan stage 1/2 issues around the loop.
 2. Then stage 1 issues, plus #7 conventions and playtest fixes #12-#14 (moved from stage 0).
    Open question: Conor to confirm hop-down (G-041).

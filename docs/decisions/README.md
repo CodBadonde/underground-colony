@@ -102,6 +102,7 @@ Appendix A part N, Appendix B.
 | G-061 | Tapping anything of interest (building, machine, Delver, resource) opens a details pop-up. Machines show inputs and outputs per minute (G-047) and their state. | Conor 2026-12-19 |
 | G-062 | Tapping a Delver opens their stats screen: every skill on its own row with level, coloured by aptitude (green = learns fast, red = learns slowly, with a written label too, G-055), plus vital stats (needs, health). | Conor 2026-12-19 |
 | G-063 | Every 5th Shift the colony is offered 3 Delvers; the player picks one (or none) and sees each one's skills, aptitudes and stats before choosing. | Conor 2026-12-19 (matches design §3 recruitment) |
+| G-064 | Terrain materials from Conor's sets: iron ore, sand, silver ore, fossil rock (yields lime, fills the design's limestone role), and a pink-flecked rare deep mineral (identity open). Plus mud, copper, algae, coal. | Conor 2026-12-19 |
 | G-029 | Rest is the last 1 minute of each 4-minute Shift at 1×. | Conor 2026-12-19 (resolves O-005) |
 
 ## Open questions
