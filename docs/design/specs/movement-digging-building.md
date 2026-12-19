@@ -70,8 +70,8 @@ _Reference point when stuck: Oxygen Not Included, simplified and optimised for m
 - At Shift end each Delver paths to the nearest available bed. If there is no free bed or no
   route to one, the Delver sleeps immediately where they stand.
 - Visual: the "away" (working) sprite rotated to lie on its side, done in code; no new art.
-- Penalty: to be chosen (O-047). Recommendation: only partial rest recovery, so the Delver
-  starts the next Shift tired, using the existing rest need rather than a new comfort metric.
+- Penalty: only partial rest recovery, so the Delver starts the next Shift less rested (O-047,
+  decided). What low rest then does to the Delver is open (O-048).
 - The Shift Summary lists who slept without a bed and why (no bed / no route).
 
 ## Shift rest

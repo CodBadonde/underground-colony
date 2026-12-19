@@ -128,5 +128,6 @@ the master document's recommendation where it gives one.
 | O-043 | Art specification | Style, character height, animation frames, palette, UI scale. Tile source size is fixed at 512 px (D-004); on-screen size pending D-003 test. | Style prototype; technical art bible. | 0 | Open |
 | O-044 | Commercial | Monetisation, ads, analytics, privacy, cloud backend. | Decide before production architecture. | 7 | Open |
 | O-046 | Movement | Delver height: 1 tile (provisional, Conor may revisit). | Confirm in stage 0/1 tile test. | 1 | Provisional |
-| O-047 | Needs | Penalty for sleeping without a bed. (Rec.: partial rest recovery using the existing rest need; no new comfort metric.) | Conor. | 5 | Open |
+| O-047 | Needs | Penalty for sleeping without a bed. | Resolved: partial rest recovery only (Delver starts next Shift less rested). Conor 2026-12-19. | 5 | Decided |
+| O-048 | Needs | What low needs actually do to a Delver (e.g. low rest: health loss, medic visit, sleeping through a Shift, slower work?). Applies to all needs. | Revisit when needs are balanced, before stage 5. | 5 | Open |
 | O-045 | Accessibility | Colour-blind support, text scaling, touch target sizes, motion, contrast. | Include from the UI prototype. | 1 | Open |
