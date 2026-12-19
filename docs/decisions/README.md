@@ -135,5 +135,5 @@ the master document's recommendation where it gives one.
 | O-047 | Needs | Penalty for sleeping without a bed. | Resolved: partial rest recovery only (Delver starts next Shift less rested). Conor 2026-12-19. | 5 | Decided |
 | O-048 | Needs | What low needs actually do to a Delver (e.g. low rest: health loss, medic visit, sleeping through a Shift, slower work?). Applies to all needs. | Revisit when needs are balanced, before stage 5. | 5 | Open |
 | O-049 | Resources | "Algae" is a terrain material yielding algae, not in the design catalogue. Add Algae as a resource, or treat it as Plant Matter? | Conor. | 2 | Open |
-| O-050 | Art | Delver draw height: 1 tile, or ~1.5 tiles drawn over the tile above (gameplay size stays 1 tile)? Provisional building footprints in `specs/art-assets.md`. | Conor, from previews. | 0 | Open |
+| O-050 | Art | Delver draw height. | Resolved: drawn 1.5 tiles tall, gameplay size 1 tile (Conor 2026-12-19). Building sizes still being tuned in `specs/art-assets.md`. | 0 | Decided |
 | O-045 | Accessibility | Colour-blind support, text scaling, touch target sizes, motion, contrast. | Include from the UI prototype. | 1 | Open |

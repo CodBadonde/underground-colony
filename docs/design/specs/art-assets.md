@@ -20,18 +20,24 @@ columns (tested) and crops each view.
 tested for the previews), but outlines touching the background may be nibbled. Transparent PNGs
 are preferred for final art.
 
+## How sizes are specified
+Conor gives each object's **height in tiles** (Delver = 1.5 tiles drawn) and its **footprint
+width in tiles**. The importer scales art to that height, keeps proportions, and places it
+bottom-centred on the visible floor surface (see terrain-tilesets.md, surface inset). Source
+art can be any resolution, but should be tightly cropped with a transparent background.
+
 ## Proposed footprints (tiles, width × height) — provisional
 | Building | Footprint | Basis |
 | --- | --- | --- |
-| Elevator | 3 × 4 | Art proportions; fits a Delver in the doorway |
-| Bed | 2 × 1 | |
-| Planter | 2 × 1 | |
-| Toilet | 1 × 2 | |
-| Oxygen generator | 2 × 2 | |
+| Elevator | 3 × 4 | Conor: about right with 1.5-tile Delvers |
+| Bed | 3 × 1 (drawn larger, TBC) | Conor: should be larger |
+| Planter | 1 × 1 | Conor: should be small |
+| Toilet | 2 × 3 | Conor: ~3 tiles high |
+| Oxygen generator | 1 × 2 (TBC) | Conor: should be smaller |
 
 Art is scaled to fit its footprint keeping proportions, bottom-centred on the floor.
 
-## Delver size (O-050)
+## Delver size (O-050, decided: drawn 1.5 tiles tall)
 Delvers occupy **1 tile** for movement and pathfinding (O-046). Drawn at exactly 1 tile tall,
 they look small beside furniture; drawn ~1.5 tiles tall (overlapping upward into the tile
 above, purely visual) they read much better at the 10-tiles-high view. Previews of both exist.

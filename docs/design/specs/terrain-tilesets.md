@@ -35,6 +35,13 @@ Rounded edges appear only against empty space; borders between materials are str
 In Godot: all materials belong to one terrain set and are configured to connect to each other
 (or a custom autotile pass computes the mask from "is solid"). Back wall: flat dark colour for now.
 
+## Visible surface inset (important for placing things)
+Exposed edges of a tile are drawn inset: on a tile with open space above it, the visible floor
+surface starts **103 px down from the top of the 512 px tile (~20%)**; measured on copper. The
+same applies on the other exposed sides. Anything standing on a floor (Delvers, buildings,
+ladders) must be drawn with its base on that visible surface, i.e. shifted down by 20% of a
+tile, or it appears to float. This is a rendering offset only; the grid is unchanged.
+
 ## Materials supplied so far
 | Material | Folder | Yields when dug (placeholder, from Conor) |
 | --- | --- | --- |
