@@ -94,7 +94,7 @@ transparent versions of the elevator, bed and planter (and ideally of the three 
 - **Characters** (front, back, east side; west = east flipped), as `characters/<archetype>/<archetype>_towards_away_east.png`:
   farmer, scientist (lab coat, goggles), mechanic (goggles, coveralls), cook, medic, explorer, rancher
   (cowboy hat, lasso), electrician (blue hair, cables), botanist. With miner and builder that is 11 of
-  the 12 design archetypes; **Survivor** is still missing. Archetype names are Account A's reading.
+  the 12 design archetypes; **Survivor** arrived later the same day (`characters/survivor/`), so all 12 are in. Archetype names are Account A's reading.
 
 ### Background removal
 `tools/remove_black_bg.py` cuts art out of black backgrounds and writes a transparent `.png` next to each
