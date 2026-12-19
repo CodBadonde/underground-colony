@@ -31,8 +31,6 @@ _Last updated: 2026-12-19 by Account A_
 ## Waiting on Conor
 
 - Art sheet and the first terrain tile set (needed for the stage 0 tile-size test).
-- Screen orientation for play: portrait or landscape (D-007). Affects the tile-size test.
-- Target platforms beyond Android (D-008).
 
 ## Known problems
 

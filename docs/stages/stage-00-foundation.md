@@ -18,12 +18,12 @@ imported and autotiled, so tile size and rendering can be judged on Conor's phon
       settings (mipmaps / downscaled copy), Godot TileSet terrain set-up.
 - [ ] Autotiled test room: cells pick edge/corner tiles from their 8 neighbours (D-004).
 - [ ] Tile-size test: camera zoom so ~10 tiles are visible vertically when zoomed out (D-003),
-      in the orientation chosen in D-007; on-screen FPS and memory readout.
+      in landscape (D-007); on-screen FPS and memory readout.
 
 Out of scope: any gameplay system.
 
 ## Waiting on
-- Conor: art sheet and the first terrain tile set; D-007 orientation; D-008 platforms.
+- Conor: art sheet and the first terrain tile set.
 
 ## Test checklist for Conor (filled in when the stage is ready)
 - [ ] Install the test build on the S25 Ultra.
