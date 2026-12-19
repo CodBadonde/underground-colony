@@ -62,11 +62,14 @@ Appendix A part N, Appendix B.
 | G-021 | Narrative: a remotely controlled elevator delivers Delvers, notes, supplies and requests; the catastrophe is eventually revealed as a lie. Endgame: build an elevator override and send a Delver to the surface. | §13, App. A J, N |
 | G-022 | Everything runs on one tile grid; supplied 512 px tiles scale to the grid size. | Conor 2026-12-19; `specs/movement-digging-building.md` |
 | G-023 | Delvers walk on floors only, can jump a one-tile gap, and climb ladders that they build. | Conor 2026-12-19 |
-| G-024 | Reach: Delvers work up to 2 tiles left/right/up/down from where they stand (exact shape to confirm: 5 × 5 centred?). | Conor 2026-12-19 |
+| G-024 | Reach: a 5 × 5 area centred on the Delver (2 tiles left/right/up/down). | Conor 2026-12-19 |
 | G-025 | Dig mode toggle; tap tiles to queue them; idle Delvers dig the closest reachable queued tile; several Delvers on one tile dig faster. | Conor 2026-12-19 |
 | G-026 | Buildings go on the grid in dug-out space; footprint tiles free; one floor tile (ground or built floor) under every footprint column. | Conor 2026-12-19 |
 | G-027 | Building art is supplied large and scaled to its tile footprint. | Conor 2026-12-19 |
 | G-028 | Delvers are single-image sprites (east, west, away = working, towards = idle); motion via code bounce/lean/squash; one shared smoke-cloud effect shows any work. | Conor 2026-12-19 |
+| G-030 | Delvers never fall or drop off ledges; they cross only one-tile gaps or via ladders. No fall damage. | Conor 2026-12-19 |
+| G-031 | An unreachable job shows one simple, eye-catching notification that leads to the place; no wider alert system. | Conor 2026-12-19 |
+| G-032 | Tiles are intended to be larger on screen than Oxygen Not Included's, so worlds have fewer tiles. | Conor 2026-12-19 |
 | G-029 | Rest is the last 1 minute of each 4-minute Shift at 1×. | Conor 2026-12-19 (resolves O-005) |
 
 ## Open questions
@@ -120,5 +123,5 @@ the master document's recommendation where it gives one.
 | O-042 | Tutorial | Exact tutorial, early objectives, quest/event structure. | Starting scenario/tutorial doc. | 9 | Open |
 | O-043 | Art specification | Style, character height, animation frames, palette, UI scale. Tile source size is fixed at 512 px (D-004); on-screen size pending D-003 test. | Style prototype; technical art bible. | 0 | Open |
 | O-044 | Commercial | Monetisation, ads, analytics, privacy, cloud backend. | Decide before production architecture. | 7 | Open |
-| O-046 | Movement | Delver height (1 or 2 tiles); can Delvers drop down ledges without a ladder, and how far? | Conor. | 1 | Open |
+| O-046 | Movement | Delver height: 1 tile (provisional, Conor may revisit). | Confirm in stage 0/1 tile test. | 1 | Provisional |
 | O-045 | Accessibility | Colour-blind support, text scaling, touch target sizes, motion, contrast. | Include from the UI prototype. | 1 | Open |

@@ -12,13 +12,21 @@ _Reference point when stuck: Oxygen Not Included, simplified and optimised for m
 - Delvers walk on floors only (a solid or built tile beneath them).
 - They can jump a gap of **one** missing tile. Wider gaps block them.
 - Ladders are built by Delvers and can be climbed up and down.
-- Pathfinding: walk, one-tile gap jumps, ladders. Nothing else.
+- Pathfinding: walk, one-tile gap jumps, ladders (step on and off them). Nothing else.
+- **No falling and no dropping off ledges.** Delvers never fall, so there is no fall damage and no
+  way to strand a Delver by movement.
+- Delvers are **1 tile tall** (provisional; Conor may revisit). Tiles are intended to be larger
+  than Oxygen Not Included's, so worlds have far fewer tiles.
+
+## Unreachable jobs
+- If a Delver is assigned a job (dig tile, build site, workstation) it cannot reach, show one
+  simple, eye-catching notification, e.g. "Can't reach: <job>", that takes the player to the place.
+- No complex warning or alert system beyond this.
 
 ## Reach (where a Delver can work from where it stands)
 - Up to 2 tiles left or right, 2 up and 2 down from the Delver's tile. E.g. standing on tile 1
   with a gap at tile 2, the Delver can build on tile 3.
-- Read literally this is a **5 × 5** area centred on the Delver (−2 … +2 in each direction);
-  to be confirmed by Conor (he described it as "effectively 4 × 4, not 100% sure").
+- This is a **5 × 5** area centred on the Delver (−2 … +2 in each direction). Confirmed by Conor.
 
 ## Digging
 - A dig tool (spade / pickaxe button) toggles dig mode on and off.
@@ -45,6 +53,4 @@ _Reference point when stuck: Oxygen Not Included, simplified and optimised for m
   which Delvers sleep and the Shift Summary is shown (resolves O-005).
 
 ## Still to confirm
-- Reach: 5 × 5 centred on the Delver?
-- Delver height on the grid: 1 tile or 2 tiles tall (Oxygen Not Included uses 2)?
-- Can Delvers drop down a ledge (and how far) without a ladder?
+- Delver height of 1 tile (provisional).
