@@ -1,0 +1,26 @@
+{
+  "elevator": {
+    "name": "Elevator", "footprint": [3, 4], "draw": [3, 4], "buildable": false,
+    "art": {"open": "buildings/elevator/elevator_open.jpg"}
+  },
+  "bed": {
+    "name": "Bed", "footprint": [3, 1], "draw": [2.3, 2], "buildable": true,
+    "cost": {"basic": 20}, "build_time": 4.0, "sleep_offset": 0.42,
+    "art": {"idle": "buildings/bed/bed.jpg"}
+  },
+  "toilet": {
+    "name": "Toilet", "footprint": [2, 3], "draw": [2.3, 3], "buildable": true, "align": "right",
+    "cost": {"basic": 20}, "build_time": 4.0,
+    "art": {"vacant": "buildings/toilet/toilet_vacant.png", "occupied": "buildings/toilet/toilet_occupied.png"}
+  },
+  "oxygen_generator": {
+    "name": "Oxygen generator", "footprint": [1, 2], "draw": [1.2, 2], "buildable": true,
+    "cost": {"stone": 20, "copper": 5}, "build_time": 6.0,
+    "consumes": {"algae": 0.1}, "produces": {"oxygen": 1.5},
+    "art": {"idle": "buildings/oxygen_generator/oxygen_generator.png"}
+  },
+  "planter": {
+    "name": "Planter", "footprint": [1, 1], "draw": [1, 1], "buildable": false,
+    "art": {"idle": "buildings/planter/planter_empty.jpg"}
+  }
+}
