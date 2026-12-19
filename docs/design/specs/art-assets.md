@@ -30,7 +30,7 @@ art can be any resolution, but should be tightly cropped with a transparent back
 | Building | Footprint | Basis |
 | --- | --- | --- |
 | Elevator | 3 × 4 | Conor: about right with 1.5-tile Delvers |
-| Bed | 3 × 1 (drawn larger, TBC) | Conor: should be larger |
+| Bed | 3 wide (art ~2.3 tiles wide, scaled so the mattress fits a 1.5-tile Delver lying down) | Sleeping Delver = away sprite rotated 90°, head on pillow. Conor may redraw with shorter legs. |
 | Planter | 1 × 1 | Conor: should be small |
 | Toilet | 2 × 3 | Conor: ~3 tiles high |
 | Oxygen generator | 1 × 2 (TBC) | Conor: should be smaller |
