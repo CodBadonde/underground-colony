@@ -1,8 +1,12 @@
 # Stage 1 — core simulation: proposed answers to the open questions
 
-**Status:** Proposal by Account A, 2026-12-19, waiting for Conor's OK (issue #9).
-Nothing here is decided until Conor confirms it. Each confirmed answer then becomes a G- row in
-`docs/decisions/README.md` and the O- row is marked Decided.
+**Status:** Confirmed by Conor 2026-12-19 and recorded as G-047 to G-056, **with these changes**:
+- O-001: rates are **per game minute**, not per second (G-047).
+- O-009: oxygen storage tanks (and upgrades) are needed to raise capacity (G-052).
+- O-010: battery banks, plus a manual on/off switch per machine with a clear OFF marker (G-053).
+- O-032: later move to **3 save slots** with new/load/delete (G-054).
+- Reach changed to 3 × 3 (G-056); open detail O-051.
+The decision register is the authority; this file keeps the reasoning.
 
 Sources: master design §4, §5, App. B §6 and App. C (task assignment, needs), App. D (ledger),
 plus what the playtest builds (D-013) already do.
@@ -14,8 +18,8 @@ plus what the playtest builds (D-013) already do.
 **Proposal**
 - The simulation steps in fixed **0.1 game-second** ticks (what the playtest already does).
   At 2× or 4× it runs more ticks per real second; it never takes bigger steps.
-- **One rate unit everywhere: per game second.** Data files, code and the HUD all say "/s"
-  (e.g. oxygen generator +1.5/s). "Tick" stays an internal detail so the tick length can change
+- ~~One rate unit everywhere: per game second.~~ **Conor: per game minute** (e.g. oxygen
+  generator +90/min), in data files and the HUD. "Tick" stays an internal detail so the tick length can change
   after stage 4 profiling without rebalancing anything.
 - Update frequencies (design App. B §6): movement every tick; ledger production/consumption
   every 1 game second; needs every 5 game seconds; HUD trends every 5 real seconds (Conor's
