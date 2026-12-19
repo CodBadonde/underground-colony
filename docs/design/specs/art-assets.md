@@ -117,14 +117,14 @@ solid grey (it sits against the dark back wall, so it reads fine). When the loop
 
 - **Research bench:** `buildings/research_bench/research_bench_light_on.jpg` / `_light_off.jpg`, cut out to `.png`.
   Light on = being worked, light off = idle.
-- **Terrain sets** (47-piece, same layout as mud; alpha masks identical). Material names are Account A's reading:
+- **Terrain sets** (47-piece, same layout as mud; alpha masks identical). Names confirmed by Conor 2026-12-19 (pink-flecked one unsure):
 
 | Folder | Looks like | Taken as (design E1) |
 | --- | --- | --- |
 | `tilesets/iron/` | rock with rust-red veins | Iron ore |
-| `tilesets/quartz/` | grey rock with white sparkly veins | Quartz (glass) |
-| `tilesets/limestone/` | pale rock with fossils (shells, bones) | Limestone (fossil-rich) |
+| `tilesets/silver/` | grey rock with white sparkly veins | **Silver** ore (Conor; not in design E1 yet) |
+| `tilesets/fossil/` | pale rock with fossils (shells, bones) | **Fossil rock, yields lime** (Conor; design's Limestone role) |
 | `tilesets/sand/` | plain pale sand | Sand (not in design E1; glass/filters later) |
-| `tilesets/rare_mineral/` | rock with pink/peach flecks and pale veins | Rare mineral (deep regions) |
+| `tilesets/rare_mineral/` | rock with pink/peach flecks and pale veins | Rare mineral (deep regions); Conor unsure, kept as this for now |
 
 Still wanted for terrain: plain **stone**, **bedrock** (undiggable), and **sulphur** (later).
