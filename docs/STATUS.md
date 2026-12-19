@@ -28,7 +28,7 @@ _Last updated: 2026-12-19 by Account A_
 1. Pick up the stage 0 issues in order, starting with #1 (Godot project skeleton; pin the
    current stable 4.x version as D-006). Then #2 tests, #3 CI, #4 Android export, #7 conventions.
 2. #5 (terrain import and test room) and #6 (tile-size test) wait for Conor's art sheet and first tile set.
-3. #8 asks Conor to confirm the merge policy (D-005). #9 prepares stage 1 design inputs.
+3. #9 prepares stage 1 design inputs.
 
 ## Waiting on Conor
 
@@ -44,5 +44,5 @@ Nothing to test yet.
 
 ## Which account am I?
 
-The account that set up this repository on 2026-12-19 is **Account A**; the other is
-**Account B**. If unsure, ask Conor and record the answer in `docs/SESSION_LOG.md`.
+The account that set up this repository on 2026-12-19 is **Account A** (Conor calls it his
+"second account"); the other is **Account B**. If unsure, ask Conor and record the answer in `docs/SESSION_LOG.md`.
