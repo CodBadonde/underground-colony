@@ -4,6 +4,7 @@ Newest first. One line per merged change: date, stage, summary, PR or commit.
 
 | Date | Stage | Change | Ref |
 | --- | --- | --- | --- |
+| 2026-12-19 | 0 | Stage 0 signed off by Conor; tagged `stage-0-complete`; leftovers moved to stage 1. | direct to main |
 | 2026-12-19 | 0 | Playtest feedback round 1: 2-tile headroom, jump up/hop down, face the work, rest after toilet, build over ground, planned-map reach alert, placeholder sounds (G-041 to G-046). | `stage-0/playtest-feedback-1` |
 | 2026-12-19 | 0 | First playtest build: Godot 4.8 project, simulation core with tests, terrain/buildings/Delvers using Conor's art, HUD with oxygen trend, CI tests and Android APK workflow (D-006, D-013). | `stage-0/first-playtest` |
 | 2026-12-19 | 0 | Added UI buttons, resource icons, alert, ladder, built floor and smoke frames (split from one sheet). | direct to main |

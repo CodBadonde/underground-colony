@@ -7,7 +7,8 @@ _Last updated: 2026-12-19 by Account A_
 
 ## Current stage
 
-**Stage 0 — Foundation**, plus a first playtest slice of stages 1–2 that Conor asked for (D-013).
+**Stage 1 — Core simulation** (milestone "Stage 1 — Core simulation"). Stage 0 signed off by
+Conor 2026-12-19, tagged `stage-0-complete`. See `docs/stages/stage-01-core-simulation.md`.
 
 ## State of the repository
 
@@ -30,9 +31,10 @@ _Last updated: 2026-12-19 by Account A_
 
 ## Exact next step
 
-1. Finish stage 0: #7 coding conventions and fixes #12-#14, then the stage 0 gate (#6 tile-size sign-off by Conor).
+1. #9: write `docs/design/specs/stage-1-core-simulation.md` with proposed answers to O-001-O-004,
+   O-008-O-010, O-032, O-045 and get Conor's OK before stage 1 code.
+2. Then stage 1 issues, plus #7 conventions and playtest fixes #12-#14 (moved from stage 0).
    Open question: Conor to confirm hop-down (G-041).
-2. Stage 1 starts with #9: proposed answers to O-001-O-004, O-008-O-010, O-032, O-045 for Conor to confirm.
 2. Open stage 0 items not covered: #6 tile-size test sign-off on the phone, #7 coding conventions
    (write them into `docs/architecture/README.md`).
 3. Then stage 1 (#9 design inputs) properly, replacing D-013 placeholder numbers.
