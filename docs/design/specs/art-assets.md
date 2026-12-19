@@ -112,3 +112,19 @@ solid grey (it sits against the dark back wall, so it reads fine). When the loop
   (including ON/OFF), push buttons, coloured lamps, dials, plates and +/- buttons. Conor's idea:
   **settings menu** and machine controls (e.g. the machine on/off switch, G-053). Split only the pieces a
   screen needs, when it is built.
+
+## Batch 4 (received 2026-12-19)
+
+- **Research bench:** `buildings/research_bench/research_bench_light_on.jpg` / `_light_off.jpg`, cut out to `.png`.
+  Light on = being worked, light off = idle.
+- **Terrain sets** (47-piece, same layout as mud; alpha masks identical). Material names are Account A's reading:
+
+| Folder | Looks like | Taken as (design E1) |
+| --- | --- | --- |
+| `tilesets/iron/` | rock with rust-red veins | Iron ore |
+| `tilesets/quartz/` | grey rock with white sparkly veins | Quartz (glass) |
+| `tilesets/limestone/` | pale rock with fossils (shells, bones) | Limestone (fossil-rich) |
+| `tilesets/sand/` | plain pale sand | Sand (not in design E1; glass/filters later) |
+| `tilesets/rare_mineral/` | rock with pink/peach flecks and pale veins | Rare mineral (deep regions) |
+
+Still wanted for terrain: plain **stone**, **bedrock** (undiggable), and **sulphur** (later).
