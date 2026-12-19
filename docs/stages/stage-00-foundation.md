@@ -1,6 +1,6 @@
 # Stage 0 — Foundation
 
-**Status:** Complete — signed off by Conor 2026-12-19 (tag `stage-0-complete`)
+**Status:** Complete — signed off by Conor 2026-12-19 (tag `stage-0-complete` pending, see STATUS)
 **Milestone:** "Stage 0 — Foundation"
 
 ## Goal

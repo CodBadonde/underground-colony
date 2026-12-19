@@ -7,4 +7,4 @@ Newest first. Every session appends one row before it ends, even if it was cut s
 | 2026-12-19 | A | 0 | Read the master design document; proposed stages and repo structure; created this repository's handoff system. | `main` | Godot project setup (stage 0 issues). Waiting on Conor for the art sheet. |
 | 2026-12-19 | A | 0 | Built the first playtest Conor asked for (elevator start room, digging, building, oxygen generator, beds, toilets, oxygen trend). Added CI tests and the Android APK release workflow. | `stage-0/first-playtest` | Collect Conor's playtest feedback as issues; finish #6/#7. |
 | 2026-12-19 | A | 0 | Applied Conor's first playtest feedback (G-041 to G-046). | `stage-0/playtest-feedback-1` | Collect round-1 feedback; confirm hop-down with Conor. |
-| 2026-12-19 | A | 0→1 | Recorded Conor's stage 0 sign-off, tagged `stage-0-complete`, closed the milestone, moved #7 and #12-#14 to stage 1. | `main` | Write the stage 1 proposal (#9) for Conor. |
+| 2026-12-19 | A | 0→1 | Recorded Conor's stage 0 sign-off (tag push refused from cloud; pending), closed the milestone, moved #7 and #12-#14 to stage 1. | `main` | Write the stage 1 proposal (#9) for Conor. |

@@ -8,7 +8,7 @@ _Last updated: 2026-12-19 by Account A_
 ## Current stage
 
 **Stage 1 — Core simulation** (milestone "Stage 1 — Core simulation"). Stage 0 signed off by
-Conor 2026-12-19, tagged `stage-0-complete`. See `docs/stages/stage-01-core-simulation.md`.
+Conor 2026-12-19. Tag `stage-0-complete` not yet created: tag pushes are refused from the cloud environment; create it on commit fcbb1d9 (the sign-off commit) from a machine that can push tags. See `docs/stages/stage-01-core-simulation.md`.
 
 ## State of the repository
 
