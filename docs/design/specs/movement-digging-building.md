@@ -47,6 +47,18 @@ _Reference point when stuck: Oxygen Not Included, simplified and optimised for m
 - Building art is supplied as large, high-quality images; it is scaled down to fit its tile
   footprint (footprint per building defined in the building database).
 
+## Build safety (G-034)
+- A solid tile (floor, wall, building footprint) is never completed on a tile a Delver occupies.
+  Construction there waits until the tile is clear, and paths avoid tiles under construction
+  as places to stand.
+- Fallback, same as dig safety: if a Delver is ever inside a solid tile, move them instantly to
+  the nearest standable tile; no damage.
+
+## Basic materials (G-035)
+- Ladders and basic floor tiles are made from basic dug materials (stone or dirt) and are cheap.
+- Digging any common tile yields basic material into the central ledger, so the colony can
+  almost always dig and build its way out of a dead end.
+
 ## Delver presentation
 - Each Delver is a **single sprite image** (pill-shaped body with head), no animated parts.
 - Supplied facings: east, west (running), away (working at a machine), towards (idle).
