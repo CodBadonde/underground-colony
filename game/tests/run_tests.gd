@@ -430,3 +430,27 @@ func test_assign_machine_and_work_toggles() -> void:
 	for i in 200:
 		w.tick(0.1)
 	check(w.jobs[w._auto_job(id, "operate")].workers == [mech.id], "switching work back on lets them operate")
+
+
+func test_fog_reveals_near_delvers() -> void:
+	var w := make_world()
+	check(not w.is_revealed(Vector2i(15, 5)), "far cells start in fog")
+	w.add_delver_of("explorer", Vector2i(4, 5))
+	w.tick(0.1)
+	check(w.is_revealed(Vector2i(6, 5)) and not w.is_revealed(Vector2i(15, 5)), "cells near a Delver are revealed")
+	var s := w.to_save()
+	s.erase("revealed")
+	var w2 := make_world()
+	check(w2.from_save(s) and w2.is_revealed(Vector2i(15, 5)), "older saves load fully revealed")
+
+
+func test_operators_stand_in_front() -> void:
+	var w := make_world()
+	w.ledger.amounts.raw_mushroom = 20.0
+	var id := w.add_building("grill", Vector2i(10, 5), true)
+	w.ladders[w.idx(Vector2i(12, 5))] = 1
+	w.add_delver_of("cook", Vector2i(13, 5))
+	for i in 200:
+		w.tick(0.1)
+	var d: Dictionary = w.delvers[0]
+	check(d.state == "working" and (d.cell.x == 10 or d.cell.x == 11) and d.cell.y == 5, "the cook stands in front of the grill")

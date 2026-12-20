@@ -28,7 +28,7 @@ func _ready() -> void:
 	bg.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	bg.region_enabled = true
 	bg.region_rect = Rect2(Vector2.ZERO, Vector2(sim.width, sim.height) * T)
-	bg.modulate = Color(0.72, 0.72, 0.72)
+	bg.modulate = Color(0.85, 0.85, 0.85)
 	add_child(bg)
 
 	terrain = TileMapLayer.new()
@@ -40,6 +40,11 @@ func _ready() -> void:
 	world_view.set_script(load("res://scripts/view/world_view.gd"))
 	add_child(world_view)
 	world_view.setup(sim)
+
+	var fog := Sprite2D.new()
+	fog.set_script(load("res://scripts/view/fog_view.gd"))
+	add_child(fog)
+	fog.setup(sim)
 
 	camera = Camera2D.new()
 	camera.set_script(load("res://scripts/view/camera_controller.gd"))

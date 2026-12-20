@@ -16,6 +16,7 @@ signal shift_ended(summary: Dictionary)
 signal delver_added(index: int)
 signal event(text: String)
 signal research_changed
+signal revealed_changed
 
 const EMPTY := 0
 const FLOOR := 10          # built floor tile
@@ -31,6 +32,7 @@ var height: int
 var materials: PackedByteArray     # material id per cell
 var ladders: PackedByteArray       # 1 = built ladder
 var building_at: PackedInt32Array  # building id per cell, -1 = none
+var revealed: PackedByteArray      # 1 = seen; fog covers the rest (Conor 2026-12-20)
 var springs: Array = []            # Vector2i cells with a permanent water spring
 var mat_by_id: Dictionary = {}     # id -> material key
 var ledger := Ledger.new()
@@ -74,6 +76,7 @@ func setup(p_rules: Dictionary, p_buildings: Dictionary, p_arch: Dictionary = {}
 	ladders.resize(width * height)
 	building_at.resize(width * height)
 	building_at.fill(-1)
+	revealed.resize(width * height)
 	for key in rules.materials:
 		mat_by_id[int(rules.materials[key].id)] = key
 	ledger.setup(rules.resources, rules.start_inventory, rules.capacity, rules.basic_resources)
@@ -184,6 +187,10 @@ func generate(seed_value: int) -> void:
 	for x in range(rx + 11, rx + 15):
 		for y in range(ry + 9, ry + 11):
 			materials[idx(Vector2i(x, y))] = mats.iron
+	for y in range(ry - 2, ry + 8):
+		for x in range(rx - 3, rx + 21):
+			if in_bounds(Vector2i(x, y)):
+				revealed[idx(Vector2i(x, y))] = 1
 	add_building("elevator", Vector2i(rx + 1, floor_y), true)
 	if rules.get("start", {}).get("choose_first", false):
 		# Conor 2026-12-20: one Delver, picked from three at the start.
@@ -674,6 +681,11 @@ func _max_workers(j: Dictionary) -> int:
 func _can_work_from(stand: Vector2i, j: Dictionary) -> bool:
 	## Reach (G-056, G-057): one tile around the whole body - 3 wide, from one below the feet
 	## to one above the head.
+	if j.kind in AUTO_JOBS and buildings.has(j.get("building", -1)):
+		# Machines and grow beds are worked standing in front of them, on their own floor
+		# (Conor 2026-12-20: never from a ladder or the side).
+		var b: Dictionary = buildings[j.building]
+		return stand.y == b.y and stand.x >= b.x and stand.x < b.x + b.w
 	var rx := int(rules.delver.reach_x)
 	var up := int(rules.delver.reach_up)
 	var down := int(rules.delver.reach_down)
@@ -940,6 +952,36 @@ func resource_name(r: String) -> String:
 	return rules.get("resource_names", {}).get(r, r.capitalize())
 
 
+# ---------------------------------------------------------------- fog (Conor 2026-12-20)
+
+const REVEAL_RADIUS := 4
+
+
+func reveal_around(c: Vector2i, r: int = REVEAL_RADIUS) -> bool:
+	var any := false
+	for y in range(c.y - r, c.y + r + 1):
+		for x in range(c.x - r, c.x + r + 1):
+			var p := Vector2i(x, y)
+			if in_bounds(p) and (p - c).length_squared() <= r * r + 1 and revealed[idx(p)] == 0:
+				revealed[idx(p)] = 1
+				any = true
+	return any
+
+
+func is_revealed(c: Vector2i) -> bool:
+	return in_bounds(c) and revealed[idx(c)] == 1
+
+
+func _tick_reveal() -> void:
+	var any := false
+	for d in delvers:
+		if d.get("seen_from", Vector2i(-99, -99)) != d.cell:
+			d.seen_from = d.cell
+			any = reveal_around(d.cell) or any
+	if any:
+		revealed_changed.emit()
+
+
 # ---------------------------------------------------------------- research (stage 2)
 
 func locked_by(type: String) -> String:
@@ -1001,6 +1043,7 @@ func tick(dt: float) -> void:
 		_update_auto_jobs()
 		update_reachability()
 	_tick_shift(dt)
+	_tick_reveal()
 	_tick_buildings(dt)
 	ledger.consume("oxygen", per_sec(rules.delver.oxygen_use) * delvers.size() * dt)
 	ledger.tick_rates(dt)
@@ -1555,7 +1598,7 @@ func to_save() -> Dictionary:
 			js[id] = j
 	return {"version": SAVE_VERSION, "saved_utc": Time.get_datetime_string_from_system(true),
 		"seed": int(rules.world.seed), "width": width, "height": height,
-		"materials": materials, "ladders": ladders, "springs": springs,
+		"materials": materials, "ladders": ladders, "springs": springs, "revealed": revealed,
 		"buildings": bs, "jobs": js, "delvers": ds, "amounts": ledger.amounts.duplicate(),
 		"next_id": _next_id, "game_time": game_time, "shift_number": shift_number,
 		"shift_time": shift_time, "resting": resting, "events": events,
@@ -1570,6 +1613,10 @@ func from_save(s: Dictionary) -> bool:
 	# v1 -> v2: research added (missing keys default to nothing researched).
 	materials = s.materials
 	ladders = s.ladders
+	if s.has("revealed"):
+		revealed = s.revealed
+	else:
+		revealed.fill(1)  # saves from before the fog: everything already seen
 	springs = s.springs
 	buildings = s.buildings
 	jobs = s.jobs

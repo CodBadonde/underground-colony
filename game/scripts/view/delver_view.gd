@@ -15,7 +15,7 @@ var _sfx := AudioStreamPlayer2D.new()
 var _sfx_timer := 0.0
 static var _clinks: Array = []
 static var _knocks: Array = []
-const SMOKE_JOBS := ["dig", "build", "deconstruct", "plant", "harvest"]
+const SMOKE_JOBS := ["dig", "build", "deconstruct", "plant", "harvest", "operate"]
 var _spread := 0.0  # sideways nudge so Delvers sharing a tile don't hide each other
 
 
