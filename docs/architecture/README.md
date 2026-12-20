@@ -33,7 +33,21 @@ code fits together._
 See the repository `README.md`.
 
 ## Coding conventions
-_To be written in stage 0 (naming, signals vs. event bus, autoload list, file size limits)._
+- **GDScript, typed where the type is known** (`var x := 1`, `-> void`). Untyped dictionary values
+  need an explicit type (`var c: Color = dict[k]`) or the script fails to compile. A compile error in
+  a UI script does not fail `run_tests.gd`: always also run the scene headless (`--quit-after 300`).
+- **Naming:** files and functions `snake_case`, classes `PascalCase` (`class_name` only for shared
+  sim types: `SimWorld`, `Ledger`, `Skills`, `UiKit`), constants `UPPER_CASE`, private members `_name`.
+- **Sim and view:** `scripts/sim/` never touches nodes; views and UI read the sim and listen to its
+  signals (`building_changed`, `research_changed`, …). No autoloads and no event bus yet; `main.gd` wires things.
+- **Data first:** numbers and content go in `game/data/*.json`; code reads them. Rates are per game minute.
+- **UI in code** with `UiKit` helpers; big touch targets (≥ 56 px at 1280×720); quick pop-ups never pause,
+  full-screen screens do (G-048).
+- **Saves:** bump `SimWorld.SAVE_VERSION` when the save shape changes and load older versions with
+  defaults (`from_save`). Add a test for the old version.
+- **Tests:** every sim rule gets a headless test in `tests/run_tests.gd`. Keep files under ~1,500 lines;
+  split by topic when they grow.
+- **Lambdas capture locals by value**: use an array or dictionary to count inside one.
 
 ## Code map (first playtest, D-013)
 - `game/data/*.json` — all tunable numbers: materials, costs, build/dig times, oxygen rates, shift
@@ -54,6 +68,7 @@ _To be written in stage 0 (naming, signals vs. event bus, autoload list, file si
   rates, resources, Shift clock, warnings, Delver portraits, tools, build menu by category, speed),
   `info_panel.gd` (quick building/job/inventory pop-ups, never pause), `screens.gd` (Delver stats,
   Shift Summary with recruits, menu — on the panel frame, pause the game).
+- `game/data/research.json` — techs (cost, requires, unlocked buildings) and their display order.
 - `game/scripts/main.gd` — wires it together; fixed 0.1 s simulation sub-steps × speed; tap routing;
   saving to `user://colony.save` (temp file then rename, previous kept as `.bak`; autosave after the
   Shift Summary, on app pause/close/focus loss, from the menu; loaded on start).

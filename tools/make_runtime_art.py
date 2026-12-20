@@ -119,12 +119,19 @@ def main():
         if key.startswith("_"):
             continue
         ims = {}
+        # same_box: frames drawn in one grid (e.g. smoke above some frames) are cropped to one
+        # shared box so the machine itself never jumps between frames.
+        loader = (lambda r: Image.open(os.path.join(SRC, r)).convert("RGBA")) if b.get("same_box") else load_art
         for state, rel in b["art"].items():
             if isinstance(rel, list):
                 for i, r in enumerate(rel, start=1):
-                    ims[f"{state}_{i}"] = load_art(r)
+                    ims[f"{state}_{i}"] = loader(r)
             else:
-                ims[state] = load_art(rel)
+                ims[state] = loader(rel)
+        if b.get("same_box"):
+            boxes = [im.getbbox() for im in ims.values()]
+            box = (min(x[0] for x in boxes), min(x[1] for x in boxes), max(x[2] for x in boxes), max(x[3] for x in boxes))
+            ims = {k: im.crop(box) for k, im in ims.items()}
         bw, bh = b["draw"][0] * TILE, b["draw"][1] * TILE
         s = min(min(bw / im.width, bh / im.height) for im in ims.values())
         for state, im in ims.items():

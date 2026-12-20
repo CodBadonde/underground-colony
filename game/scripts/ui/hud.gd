@@ -14,7 +14,7 @@ const BTN := 92
 const LABEL_INTERVAL := 0.5
 const InfoPanel := preload("res://scripts/ui/info_panel.gd")
 const Screens := preload("res://scripts/ui/screens.gd")
-const CATEGORIES := ["Basics", "Living", "Oxygen", "Power", "Water", "Food"]
+const CATEGORIES := ["Basics", "Living", "Oxygen", "Power", "Water", "Food", "Research"]
 const BAR_RES := {"oxygen": Color(0.45, 0.75, 0.95), "power": Color(0.98, 0.8, 0.3), "water": Color(0.35, 0.6, 0.95)}
 const TOP_RES := ["dirt", "stone", "copper", "coal", "algae"]
 const FOODS := ["meal", "ration", "raw_mushroom"]
@@ -45,6 +45,7 @@ var _category := "Basics"
 var _label_timer := 0.0
 var _warn_sig := ""
 var _delver_sig := ""
+var _research_btn: Button
 
 
 func setup(p_sim: SimWorld, p_rules: Dictionary) -> void:
@@ -65,6 +66,7 @@ func setup(p_sim: SimWorld, p_rules: Dictionary) -> void:
 	info.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	info.position = Vector2(-InfoPanel.W - 12, 150)
 	info.closed.connect(func(): selection_changed.emit(-1))
+	info.research_requested.connect(open_research)
 	info.remove_requested.connect(func(c):
 		var why := sim.queue_deconstruct(c)
 		if why != "":
@@ -94,6 +96,9 @@ func setup(p_sim: SimWorld, p_rules: Dictionary) -> void:
 	screens.new_game_pressed.connect(func(): new_game_requested.emit())
 	_root.add_child(screens)
 	sim.shift_ended.connect(func(s): screens.show_summary(s))
+	sim.research_changed.connect(func(): _warn_sig = "")
+	if sim.delvers.is_empty() and not sim.recruit_offer.is_empty():
+		screens.show_start()  # pick the first Delver (Conor 2026-12-20)
 	sim.event.connect(_on_event)
 	_refresh()
 
@@ -149,6 +154,13 @@ func _build_right_top() -> void:
 	_shift_label.add_theme_font_size_override("font_size", 22)
 	clock.add_child(_shift_label)
 	row.add_child(clock)
+	_research_btn = UiKit.button(" Research", Vector2(0, 60), 22)
+	_research_btn.icon = load("res://art/buildings/research_bench_idle.png")
+	_research_btn.expand_icon = true
+	_research_btn.add_theme_constant_override("icon_max_width", 52)
+	_research_btn.visible = false
+	_research_btn.pressed.connect(open_research)
+	row.add_child(_research_btn)
 	var menu := UiKit.button("☰", Vector2(70, 60), 30)
 	menu.pressed.connect(func():
 		info.close()
@@ -216,7 +228,7 @@ func _build_speed() -> void:
 func _build_build_menu() -> void:
 	_build_menu.add_theme_stylebox_override("panel", UiKit.dark_panel(0.9))
 	_build_menu.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_build_menu.position = Vector2(-690, -BTN - 14 - 270)
+	_build_menu.position = Vector2(-760, -BTN - 14 - 270)
 	_build_menu.visible = false
 	_root.add_child(_build_menu)
 	var v := VBoxContainer.new()
@@ -226,7 +238,7 @@ func _build_build_menu() -> void:
 	tabs.add_theme_constant_override("separation", 6)
 	v.add_child(tabs)
 	for c in CATEGORIES:
-		var b := UiKit.button(c, Vector2(104, 56), 21)
+		var b := UiKit.button(c, Vector2(98, 56), 19)
 		b.pressed.connect(_show_category.bind(c))
 		tabs.add_child(b)
 		_tab_buttons[c] = b
@@ -270,10 +282,17 @@ func _show_category(c: String) -> void:
 		if sim.building_defs.has(it[0]):
 			var fp: Array = sim.building_defs[it[0]].footprint
 			size_txt = " %d×%d" % [fp[0], fp[1]]
+		var tech := sim.locked_by(it[0]) if sim.building_defs.has(it[0]) else ""
 		b.text = "%s%s\n%s" % [it[1], size_txt, _cost_text(it[3])]
-		if not sim.ledger.can_afford(it[3]):
-			b.modulate = Color(1, 0.7, 0.7, 0.8)
-		b.pressed.connect(_on_build_item.bind(it[0], it[1]))
+		if tech != "":
+			# Locked until researched: shown so the player knows what research is for.
+			b.text = "%s\nResearch: %s" % [it[1], sim.research.techs[tech].name]
+			b.modulate = Color(0.55, 0.55, 0.6, 0.85)
+			b.pressed.connect(func(): toast("Research %s first (research bench)" % sim.research.techs[tech].name))
+		else:
+			if not sim.ledger.can_afford(it[3]):
+				b.modulate = Color(1, 0.7, 0.7, 0.8)
+			b.pressed.connect(_on_build_item.bind(it[0], it[1]))
 		_build_grid.add_child(b)
 
 
@@ -318,6 +337,12 @@ func world_tap(world_pos: Vector2) -> void:
 func _open_info(kind: String, id: int) -> void:
 	info.open(kind, id)
 	selection_changed.emit(id if kind == "building" else -1)
+
+
+func open_research() -> void:
+	info.close()
+	_build_menu.visible = false
+	screens.show_research()
 
 
 func open_delver(id: int) -> void:
@@ -369,7 +394,7 @@ func _apply_speed() -> void:
 
 
 func _on_screen_closed(which: String) -> void:
-	if which == "summary":
+	if which == "summary" or which == "start":
 		chosen_speed = 1.0  # back at normal speed after the summary (G-048)
 		_highlight_speed()
 		save_requested.emit()  # keeps the recruit choice
@@ -430,6 +455,7 @@ func _refresh() -> void:
 	var t := sim.shift_time
 	var left_s := (length - rest - t) if not sim.resting else (length - t)
 	_shift_label.text = "Shift %d · %s %d:%02d" % [sim.shift_number, "Rest" if sim.resting else "Work", int(left_s) / 60, int(left_s) % 60]
+	_research_btn.visible = sim.has_built("research_bench")
 	_refresh_warnings()
 	_refresh_delvers()
 
@@ -465,6 +491,8 @@ func _warnings() -> Array:
 		out.append(["warn_power", "Not enough power", "inventory"])
 	if not off.is_empty():
 		out.append(["warn_off", "%d switched off" % off.size(), "off:%d" % off[0]])
+	if sim.active_research == "" and sim.has_built("research_bench") and sim.research_done.size() < sim.research.techs.size():
+		out.append(["warn_off", "Choose a research", "research"])
 	var bad := sim.unreachable_jobs().size()
 	if bad > 0:
 		out.append(["alert_cant_reach", "Can't reach: %d" % bad, "reach"])
@@ -492,6 +520,8 @@ func _refresh_warnings() -> void:
 func _on_warning(action: String) -> void:
 	if action == "inventory":
 		info.open("inventory")
+	elif action == "research":
+		open_research()
 	elif action == "reach":
 		var list := sim.unreachable_jobs()
 		if not list.is_empty():

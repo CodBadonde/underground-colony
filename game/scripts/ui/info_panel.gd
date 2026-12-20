@@ -4,6 +4,7 @@ extends PanelContainer
 
 signal closed
 signal remove_requested(cell: Vector2i)
+signal research_requested
 
 const W := 470.0
 
@@ -133,6 +134,9 @@ func _fill_building(b: Dictionary) -> void:
 		_box.add_child(UiKit.label("Uses" + (" (while running)" if not b.running else ""), 22, Color(1, 0.75, 0.6)))
 		for r in def.consumes:
 			_box.add_child(_res_row(r, float(def.consumes[r]) * speed, "−"))
+	if def.get("produces", {}).has("research"):
+		var a := sim.active_research
+		_box.add_child(UiKit.label("Researching: " + (("%s (%d / %d)" % [sim.research.techs[a].name, int(sim.research_points.get(a, 0.0)), int(sim.research.techs[a].cost)]) if a != "" else "nothing"), 20))
 	if def.has("produces"):
 		_box.add_child(UiKit.label("Makes" + (" (while running)" if not b.running else ""), 22, Color(0.6, 1, 0.65)))
 		for r in def.produces:
@@ -156,16 +160,20 @@ func _fill_building(b: Dictionary) -> void:
 	if b.built and b.type != "elevator":
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
+		if def.get("produces", {}).has("research"):
+			var rb := UiKit.button("Research", Vector2(130, 64), 22)
+			rb.pressed.connect(func(): research_requested.emit())
+			row.add_child(rb)
 		if _switchable(def):
-			var sw := UiKit.button("  Turn off" if b.on else "  Turn on", Vector2(200, 64), 24)
+			var sw := UiKit.button(" Turn off" if b.on else " Turn on", Vector2(170, 64), 22)
 			sw.icon = load("res://art/buttons/btn_switch.png")
 			sw.expand_icon = true
-			sw.add_theme_constant_override("icon_max_width", 48)
+			sw.add_theme_constant_override("icon_max_width", 40)
 			sw.pressed.connect(func():
 				sim.set_building_on(b.id, not b.on)
 				refresh())
 			row.add_child(sw)
-		var rm := UiKit.button("Remove", Vector2(150, 64), 24)
+		var rm := UiKit.button("Remove", Vector2(120, 64), 22)
 		rm.pressed.connect(func():
 			remove_requested.emit(Vector2i(b.x, b.y))
 			close())

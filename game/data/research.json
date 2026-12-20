@@ -1,0 +1,41 @@
+{
+  "_note": "Research (stage 2). cost = research points; a bench makes 10/min at skill level 1. unlocks = building keys that stay locked until done. Placeholder numbers (D-013).",
+  "techs": {
+    "storage": {
+      "name": "Storage tanks",
+      "cost": 40,
+      "requires": [],
+      "unlocks": [
+        "oxygen_tank",
+        "water_tank",
+        "battery_bank"
+      ],
+      "info": "Tanks and batteries to hold more oxygen, water and power."
+    },
+    "smelting": {
+      "name": "Smelting",
+      "cost": 60,
+      "requires": [],
+      "unlocks": [
+        "smelting_furnace"
+      ],
+      "info": "Melt iron ore into iron bars with coal."
+    },
+    "electrolysis": {
+      "name": "Water splitting",
+      "cost": 80,
+      "requires": [
+        "storage"
+      ],
+      "unlocks": [
+        "water_oxygen_generator"
+      ],
+      "info": "Make oxygen from water and power instead of algae."
+    }
+  },
+  "order": [
+    "storage",
+    "smelting",
+    "electrolysis"
+  ]
+}

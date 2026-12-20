@@ -103,6 +103,9 @@ Appendix A part N, Appendix B.
 | G-062 | Tapping a Delver opens their stats screen: every skill on its own row with level, coloured by aptitude (green = learns fast, red = learns slowly, with a written label too, G-055), plus vital stats (needs, health). | Conor 2026-12-19 |
 | G-063 | Every 5th Shift the colony is offered 3 Delvers; the player picks one (or none) and sees each one's skills, aptitudes and stats before choosing. | Conor 2026-12-19 (matches design §3 recruitment) |
 | G-064 | Terrain materials from Conor's sets: iron ore, sand, silver ore, fossil rock (yields lime, fills the design's limestone role), and a pink-flecked rare deep mineral (identity open). Plus mud, copper, algae, coal. | Conor 2026-12-19 |
+| G-065 | New colony start: one Delver (the player picks 1 of 3 at the start), minor materials (30 dirt, 30 stone), some oxygen (500), rations for a few Shifts (8), 20 water. Numbers are placeholders. | Conor 2026-12-20 (resolves O-011) |
+| G-066 | Research: a research bench (operated, Research skill) earns points for the one research the player chooses. The research screen becomes available once a bench is built (HUD button, bench pop-up, warning when nothing is chosen). Locked buildings stay visible in the build menu, greyed, naming the research they need. First branch: Storage tanks → Water splitting; Smelting. | Conor 2026-12-20 |
+| G-067 | Smelting furnace (Conor's art): burns coal to turn iron ore into iron bars, runs by itself while it has both; unlocked by Smelting. | Conor 2026-12-20 |
 | G-029 | Rest is the last 1 minute of each 4-minute Shift at 1×. | Conor 2026-12-19 (resolves O-005) |
 
 ## Open questions
@@ -122,13 +125,13 @@ the master document's recommendation where it gives one.
 | O-008 | Tasking | Priorities, multi-task queues, reassignment, idle behaviour, conflicts. | Resolved: G-051. | 1 | Decided |
 | O-009 | Oxygen | Stored reserve with capacity, colony meter, or both? (Current concept: both.) | Resolved: G-052. | 1 | Decided |
 | O-010 | Electricity | Storable with batteries, or generation/consumption with separate stored charge? | Resolved: G-053. | 1 | Decided |
-| O-011 | Starting scenario | Exact starting resources, buildings, room layout. | Starting scenario doc before stage 2. | 2 | Open |
+| O-011 | Starting scenario | Exact starting resources, buildings, room layout. | Resolved: G-065. | 2 | Decided |
 | O-012 | Recipes / balance | Quantities, durations, power draw, yields (all placeholders). | Balance after stage 6 loop is stable. | 7 | Open |
 | O-013 | Food | Spoilage and refrigeration in first release? | Decide before stage 7. | 7 | Open |
 | O-014 | Animals | How animal care enters the first release. | Stage after crop farming. | 7 | Open |
 | O-015 | Archetypes | Is "Survivor" the final replacement name for Hauler? | Conor to confirm. | 7 | Open |
 | O-016 | Trade | Currency, barter or value-based offers; how requests are generated; can they be refused? | Elevator/event logic doc. | 8 | Open |
-| O-017 | Buildings | Upgrades in place, modules, or both? (Recommendation: direct upgrades for core machines, optional modules.) | Building database. | 2 | Open |
+| O-017 | Buildings | Upgrades in place, modules, or both? (Recommendation: direct upgrades for core machines, optional modules.) | Building database. Proposal (Account A, 2026-12-20, not confirmed by Conor): in-place upgrades for core machines first, modules later. | 2 | Proposed |
 | O-018 | Survival / failure | Failure states, death/injury rules, colony loss, recovery, difficulty settings. | Decide before stage 5 balancing. | 5 | Open |
 | O-019 | World shape | Finite world dimensions, aspect ratio, depth bands, boundary presentation. | Prototype then choose (stage 3). | 3 | Open |
 | O-020 | World content | Biome/geology types, cave rules, resource frequency, rare sites, hazards. | World-generation spec. | 3 | Open |

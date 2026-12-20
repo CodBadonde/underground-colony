@@ -1,6 +1,6 @@
 # Stage 1 — Core simulation
 
-**Status:** Not started
+**Status:** Complete — Conor playtested v0.2.0 on 2026-12-20 ("It's alright", then "Go build bigger and better"). Tag `stage-1-complete` pending (tag pushes are refused from the cloud).
 **Milestone:** "Stage 1 — Core simulation"
 
 ## Goal
@@ -23,7 +23,14 @@ ticking through Shifts, in a hand-built room, surviving save and reload.
 O-001 to O-005, O-008 to O-010, O-032 (skeleton only), O-045 (accessibility basics in the HUD).
 
 ## Test checklist for Conor
-_Written when the stage is ready._
+- [x] Pause, 1×, 2×, 4×; the Shift clock and rest work.
+- [x] Oxygen, power and water bars show amounts and ▲/▼ per-minute rates; warnings appear.
+- [x] Delvers have skills, aptitudes and XP; the stats screen shows them with needs.
+- [x] Needs interrupt work and the job resumes; Delvers eat, use the toilet, wash and sleep.
+- [x] Jobs have priorities; can't-reach alert.
+- [x] Save, close and reopen: the colony comes back.
+- [x] Shift Summary and recruit choice (built ahead from stage 5 at Conor's request).
 
 ## Results and sign-off
-_To be filled in by Conor's test session._
+Conor, 2026-12-20, on the v0.2.0 playtest APK: "It's alright", and approved moving on to the
+stage 2 plan (research, smelting, new start). Balance numbers remain placeholders (D-013).
