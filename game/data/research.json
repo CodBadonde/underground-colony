@@ -1,5 +1,5 @@
 {
-  "_note": "Research (stage 2). cost = research points; a bench makes 10/min at skill level 1. unlocks = building keys that stay locked until done. Placeholder numbers (D-013).",
+  "_note": "Research (stage 2). cost = research points; a bench makes 10/min at skill level 1. unlocks = building keys that stay locked until done. Placeholder numbers (D-013). effects: dig_speed / crop_yield multipliers, upgrades = allows level II machines.",
   "techs": {
     "storage": {
       "name": "Storage tanks",
@@ -31,11 +31,62 @@
         "water_oxygen_generator"
       ],
       "info": "Make oxygen from water and power instead of algae."
+    },
+    "metalwork": {
+      "name": "Metalwork",
+      "cost": 60,
+      "requires": [
+        "smelting"
+      ],
+      "unlocks": [
+        "workshop"
+      ],
+      "info": "A workshop to make machine parts from iron bars."
+    },
+    "iron_tools": {
+      "name": "Iron tools",
+      "cost": 80,
+      "requires": [
+        "metalwork"
+      ],
+      "unlocks": [],
+      "effects": {
+        "dig_speed": 1.5
+      },
+      "info": "Delvers dig 50% faster."
+    },
+    "upgrades": {
+      "name": "Machine upgrades",
+      "cost": 100,
+      "requires": [
+        "metalwork"
+      ],
+      "unlocks": [],
+      "effects": {
+        "upgrades": 1
+      },
+      "info": "Upgrade machines in place to level II: 50% more output for iron and parts."
+    },
+    "hydroponics": {
+      "name": "Hydroponics",
+      "cost": 80,
+      "requires": [
+        "storage"
+      ],
+      "unlocks": [],
+      "effects": {
+        "crop_yield": 1.5
+      },
+      "info": "Grow beds give 50% more mushrooms."
     }
   },
   "order": [
     "storage",
     "smelting",
-    "electrolysis"
+    "electrolysis",
+    "hydroponics",
+    "metalwork",
+    "iron_tools",
+    "upgrades"
   ]
 }

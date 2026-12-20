@@ -28,8 +28,17 @@ func _ready() -> void:
 	bg.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	bg.region_enabled = true
 	bg.region_rect = Rect2(Vector2.ZERO, Vector2(sim.width, sim.height) * T)
-	bg.modulate = Color(0.72, 0.72, 0.72)
+	bg.modulate = Color(0.85, 0.85, 0.85)
 	add_child(bg)
+
+	# Each biome tints the dug-out background a little (G-069).
+	var tint := Node2D.new()
+	tint.draw.connect(func():
+		var cols := [Color(0.3, 0.6, 0.25, 0.14), Color(0.1, 0.1, 0.12, 0.25), Color(0.6, 0.25, 0.15, 0.16), Color(0.3, 0.25, 0.7, 0.2)]
+		for y in sim.height:
+			for x in sim.width:
+				tint.draw_rect(Rect2(x * T, y * T, T, T), cols[sim.biome_at(Vector2i(x, y))]))
+	add_child(tint)
 
 	terrain = TileMapLayer.new()
 	terrain.set_script(load("res://scripts/view/terrain_view.gd"))
@@ -40,6 +49,11 @@ func _ready() -> void:
 	world_view.set_script(load("res://scripts/view/world_view.gd"))
 	add_child(world_view)
 	world_view.setup(sim)
+
+	var fog := Sprite2D.new()
+	fog.set_script(load("res://scripts/view/fog_view.gd"))
+	add_child(fog)
+	fog.setup(sim)
 
 	camera = Camera2D.new()
 	camera.set_script(load("res://scripts/view/camera_controller.gd"))

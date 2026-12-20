@@ -29,13 +29,16 @@
     "cost": {"stone": 20, "copper": 5}, "build_time": 6.0, "power_priority": 5,
     "consumes": {"algae": 6}, "produces": {"oxygen": 90},
     "info": "Turns algae into oxygen. Algae is dug from the walls and runs out.",
+    "upgrade": {"name": "Algae oxygen generator II", "cost": {"iron": 4, "parts": 2}, "build_time": 6.0},
+    "sound": "machine_hum",
     "art": {"idle": "buildings/oxygen_generator/oxygen_generator.png"}
   },
   "water_oxygen_generator": {
     "name": "Water oxygen generator", "category": "Oxygen", "footprint": [2, 2], "draw": [2, 2], "buildable": true,
-    "cost": {"stone": 30, "copper": 10}, "build_time": 8.0, "power_priority": 5,
+    "cost": {"stone": 30, "copper": 10, "parts": 2}, "build_time": 8.0, "power_priority": 5,
     "consumes": {"water": 10, "power": 20}, "produces": {"oxygen": 60},
     "info": "Splits water into oxygen using power.",
+    "sound": "machine_hum",
     "art": {"idle": "buildings/water_oxygen_generator/water_oxygen_generator.png"}
   },
   "oxygen_tank": {
@@ -49,6 +52,8 @@
     "cost": {"basic": 30}, "build_time": 5.0, "operator": true, "skill": "machinery",
     "produces": {"power": 40},
     "info": "A Delver turns the crank to make power. Only worked while power storage has room.",
+    "upgrade": {"name": "Hand-crank generator II", "cost": {"iron": 4, "parts": 1}, "build_time": 5.0},
+    "sound": "machine_crank",
     "art": {"idle": "buildings/hand_crank_generator/hand_crank_1.png",
             "running": ["buildings/hand_crank_generator/hand_crank_1.png", "buildings/hand_crank_generator/hand_crank_2.png",
                         "buildings/hand_crank_generator/hand_crank_3.png", "buildings/hand_crank_generator/hand_crank_4.png"]}
@@ -58,13 +63,15 @@
     "cost": {"stone": 30, "copper": 10}, "build_time": 8.0,
     "consumes": {"coal": 6}, "produces": {"power": 100},
     "info": "Burns coal for power. Only burns while power storage has room.",
+    "upgrade": {"name": "Coal generator II", "cost": {"iron": 6, "parts": 3}, "build_time": 8.0},
+    "sound": "machine_hum",
     "art": {"idle": "buildings/coal_generator/coal_generator_off.png",
             "running": ["buildings/coal_generator/coal_generator_running_1.png", "buildings/coal_generator/coal_generator_running_2.png",
                         "buildings/coal_generator/coal_generator_running_3.png"]}
   },
   "battery_bank": {
     "name": "Battery bank", "category": "Power", "footprint": [2, 2], "draw": [2, 2], "buildable": true,
-    "cost": {"stone": 10, "copper": 15}, "build_time": 6.0, "capacity": {"power": 400},
+    "cost": {"stone": 10, "copper": 15, "parts": 2}, "build_time": 6.0, "capacity": {"power": 400},
     "info": "Stores 400 more power.",
     "art": {"idle": "buildings/battery/battery_bank.png"}
   },
@@ -73,6 +80,8 @@
     "cost": {"stone": 20, "copper": 5}, "build_time": 6.0, "operator": true, "skill": "machinery", "needs_spring": true,
     "produces": {"water": 40},
     "info": "Build over a water spring. A Delver works the pump while water storage has room.",
+    "upgrade": {"name": "Hand water pump II", "cost": {"iron": 4, "parts": 2}, "build_time": 6.0},
+    "sound": "machine_pump",
     "art": {"idle": "buildings/water_pump/water_pump_manual.png"}
   },
   "water_tank": {
@@ -93,7 +102,9 @@
     "cost": {"stone": 20, "copper": 5}, "build_time": 6.0, "operator": true, "skill": "cooking",
     "consumes": {"raw_mushroom": 6}, "produces": {"meal": 6},
     "info": "A Delver cooks raw mushrooms into meals.",
-    "art": {"idle": "buildings/grill/grill_cooking_1.png",
+    "upgrade": {"name": "Grill II", "cost": {"iron": 4, "parts": 2}, "build_time": 6.0},
+    "sound": "machine_sizzle",
+    "art": {"idle": "buildings/grill/grill_off.png",
             "running": ["buildings/grill/grill_cooking_1.png", "buildings/grill/grill_cooking_2.png",
                         "buildings/grill/grill_cooking_3.png", "buildings/grill/grill_cooking_4.png"]}
   },
@@ -108,6 +119,7 @@
     "cost": {"stone": 20, "copper": 5}, "build_time": 6.0, "operator": true, "skill": "research",
     "produces": {"research": 10},
     "info": "A Delver studies here to earn research points for the chosen research. Opens the research screen.",
+    "upgrade": {"name": "Research bench II", "cost": {"iron": 4, "parts": 3}, "build_time": 6.0},
     "art": {"idle": "buildings/research_bench/research_bench_light_off.png",
             "running": ["buildings/research_bench/research_bench_light_on.png"]}
   },
@@ -116,8 +128,26 @@
     "cost": {"stone": 30, "copper": 10}, "build_time": 8.0,
     "consumes": {"iron_ore": 4, "coal": 2}, "produces": {"iron": 2},
     "info": "Burns coal to melt iron ore into iron bars. Runs by itself while it has ore and coal.",
+    "upgrade": {"name": "Smelting furnace II", "cost": {"iron": 6, "parts": 3}, "build_time": 8.0},
+    "sound": "machine_furnace",
     "art": {"idle": "buildings/smelting_furnace/smelting_furnace_off.png",
             "running": ["buildings/smelting_furnace/smelting_furnace_running_1.png", "buildings/smelting_furnace/smelting_furnace_running_2.png",
                         "buildings/smelting_furnace/smelting_furnace_running_3.png"]}
+  },
+  "workshop": {
+    "name": "Workshop", "category": "Research", "footprint": [2, 2], "draw": [2, 1.95], "buildable": true,
+    "cost": {"stone": 25, "copper": 10}, "build_time": 8.0, "operator": true, "skill": "machinery",
+    "consumes": {"iron": 2}, "produces": {"parts": 1},
+    "info": "A Delver turns iron bars into machine parts, used for better machines and upgrades.",
+    "sound": "machine_crank",
+    "art": {"idle": "buildings/workshop/workshop.png"}
+  },
+  "storage_crate": {
+    "name": "Storage crate", "category": "Basics", "footprint": [1, 1], "draw": [1, 0.8], "buildable": true,
+    "cost": {"basic": 10}, "build_time": 3.0,
+    "capacity": {"dirt": 200, "stone": 200, "copper": 100, "coal": 100, "algae": 100, "iron_ore": 100, "iron": 50,
+                 "parts": 50, "silver_ore": 100, "lime": 100, "sand": 100, "rare_mineral": 50},
+    "info": "Holds more dirt, stone, ores and metal. Shows full when the colony's stores are over half full.",
+    "art": {"empty": "buildings/storage_crate/storage_crate_empty.png", "full": "buildings/storage_crate/storage_crate_full.png"}
   }
 }

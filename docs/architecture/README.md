@@ -68,7 +68,9 @@ See the repository `README.md`.
   rates, resources, Shift clock, warnings, Delver portraits, tools, build menu by category, speed),
   `info_panel.gd` (quick building/job/inventory pop-ups, never pause), `screens.gd` (Delver stats,
   Shift Summary with recruits, menu — on the panel frame, pause the game).
-- `game/data/research.json` — techs (cost, requires, unlocked buildings) and their display order.
+- `game/data/research.json` — techs (cost, requires, unlocked buildings, effects such as `dig_speed`, `crop_yield`, `upgrades`) and their display order.
+- `game/scripts/view/fog_view.gd` — fog over unrevealed cells (`SimWorld.revealed`, one byte per cell, cleared within `REVEAL_RADIUS` of a Delver).
+- World generation: `SimWorld.generate()` uses the `BIOMES` table (depth bands, ore thresholds, seam stretch), then chambers, tunnels, shafts, pools and the start room. Goals live in `game_rules.json` `goals`; storage limits in `capacities`.
 - `game/scripts/main.gd` — wires it together; fixed 0.1 s simulation sub-steps × speed; tap routing;
   saving to `user://colony.save` (temp file then rename, previous kept as `.bak`; autosave after the
   Shift Summary, on app pause/close/focus loss, from the menu; loaded on start).

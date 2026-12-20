@@ -16,6 +16,7 @@ signal shift_ended(summary: Dictionary)
 signal delver_added(index: int)
 signal event(text: String)
 signal research_changed
+signal revealed_changed
 
 const EMPTY := 0
 const FLOOR := 10          # built floor tile
@@ -31,6 +32,7 @@ var height: int
 var materials: PackedByteArray     # material id per cell
 var ladders: PackedByteArray       # 1 = built ladder
 var building_at: PackedInt32Array  # building id per cell, -1 = none
+var revealed: PackedByteArray      # 1 = seen; fog covers the rest (Conor 2026-12-20)
 var springs: Array = []            # Vector2i cells with a permanent water spring
 var mat_by_id: Dictionary = {}     # id -> material key
 var ledger := Ledger.new()
@@ -51,6 +53,9 @@ var research: Dictionary = {}           # research.json
 var research_done: Array = []           # finished tech ids
 var research_points: Dictionary = {}    # tech id -> points so far
 var active_research := ""               # what research benches are working on
+var stats: Dictionary = {}              # counters for goals: dug, harvests, researched, iron_made
+var goals_done: Array = []              # indexes into rules.goals, ticked off once (stay done)
+var pools: Array = []                   # Vector2i cells of standing water (pumpable like springs)
 
 var _nav_dirty := true
 var _standable := PackedByteArray()
@@ -74,6 +79,7 @@ func setup(p_rules: Dictionary, p_buildings: Dictionary, p_arch: Dictionary = {}
 	ladders.resize(width * height)
 	building_at.resize(width * height)
 	building_at.fill(-1)
+	revealed.resize(width * height)
 	for key in rules.materials:
 		mat_by_id[int(rules.materials[key].id)] = key
 	ledger.setup(rules.resources, rules.start_inventory, rules.capacity, rules.basic_resources)
@@ -124,38 +130,109 @@ func material_name(c: Vector2i) -> String:
 
 # ---------------------------------------------------------------- world generation
 
+const BIOMES := [
+	# [name, top row (before wobble), ore bodies: [material, threshold, stretch]] (Conor 2026-12-20:
+	# a richer world, inspired by Oxygen Not Included's zones; Conor's tile sets only).
+	["Mossy shallows", 0, [["algae", 0.26, 1.0], ["copper", 0.32, 1.6], ["sand", 0.34, 0.6]]],
+	["Coal seams", 15, [["coal", 0.22, 2.6], ["fossil", 0.36, 1.2], ["copper", 0.42, 1.6]]],
+	["Iron depths", 23, [["iron", 0.24, 2.2], ["silver", 0.40, 1.4], ["sand", 0.42, 0.8]]],
+	["Crystal deep", 31, [["rare_mineral", 0.36, 1.0], ["silver", 0.32, 1.6], ["iron", 0.42, 2.0]]],
+]
+
+
+func biome_at(c: Vector2i) -> int:
+	## Biome index for a cell: depth bands with a gentle wavy border.
+	var wob := int(round(2.0 * sin(c.x * 0.21 + 1.3) + 1.2 * sin(c.x * 0.53)))
+	var i := 0
+	for k in BIOMES.size():
+		if c.y >= int(BIOMES[k][1]) + wob:
+			i = k
+	return i
+
+
 func generate(seed_value: int) -> void:
-	## Seeded test world (G-017, G-038): mud everywhere, clustered material bodies by depth,
-	## a few cavities with springs, and a starting room with the elevator.
+	## Seeded world (G-017, G-038; richer world G-069): four depth biomes with their own ores,
+	## seams stretched sideways, winding tunnels, chambers with water pools, short shafts, and a
+	## starting room with the elevator. Same seed, same world.
 	seed(seed_value)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
 	var mats: Dictionary = {}
 	for key in rules.materials:
 		mats[key] = int(rules.materials[key].id)
-	# [material, noise frequency, threshold, min depth]: deeper rows get rarer materials.
-	var bodies := [["copper", 0.09, 0.30, 0], ["algae", 0.08, 0.38, 0], ["coal", 0.1, 0.40, 6],
-		["sand", 0.07, 0.45, 4], ["fossil", 0.09, 0.45, 10], ["iron", 0.1, 0.42, 16],
-		["silver", 0.11, 0.50, 24], ["rare_mineral", 0.12, 0.55, 30]]
 	var noises: Array = []
-	for i in bodies.size():
-		var n := FastNoiseLite.new()
-		n.seed = seed_value + 7 * (i + 1)
-		n.frequency = bodies[i][1]
-		noises.append(n)
-	var caves := FastNoiseLite.new()
-	caves.seed = seed_value + 101
-	caves.frequency = 0.11
+	for k in BIOMES.size():
+		var row: Array = []
+		for i in BIOMES[k][2].size():
+			var n := FastNoiseLite.new()
+			n.seed = seed_value + 31 * k + 7 * (i + 1)
+			n.frequency = 0.11
+			row.append(n)
+		noises.append(row)
 	for y in height:
 		for x in width:
+			var c := Vector2i(x, y)
+			var k := biome_at(c)
 			var m: int = mats.mud
+			var bodies: Array = BIOMES[k][2]
 			for i in bodies.size():
-				if y >= int(bodies[i][3]) and noises[i].get_noise_2d(x, y) > float(bodies[i][2]):
+				var st: float = bodies[i][2]
+				if noises[k][i].get_noise_2d(x / st, y * st) > float(bodies[i][1]):
 					m = mats[bodies[i][0]]
-			if not is_border(Vector2i(x, y)) and caves.get_noise_2d(x, y) > 0.55 and y > 15:
-				m = EMPTY
-			materials[idx(Vector2i(x, y))] = m
-	# Starting room: 18 wide x 5 high, copper floor below it.
+			materials[idx(c)] = m
+	pools = []
 	var rx := width / 2 - 9
 	var ry := 8
+	var keep_out := Rect2i(rx - 4, ry - 3, 26, 11)  # the start area stays solid around the room
+	var carve := func(c: Vector2i) -> void:
+		if in_bounds(c) and not is_border(c) and not keep_out.has_point(c):
+			materials[idx(c)] = EMPTY
+	# Chambers: wide ellipses, some with a pool of water on the floor.
+	var chambers: Array = []
+	for i in 7:
+		var cc := Vector2i(rng.randi_range(4, width - 5), rng.randi_range(14, height - 4))
+		var ax := rng.randi_range(3, 5)
+		var ay := rng.randi_range(1, 2)
+		for y in range(cc.y - ay, cc.y + ay + 1):
+			for x in range(cc.x - ax, cc.x + ax + 1):
+				var dx := float(x - cc.x) / ax
+				var dy := float(y - cc.y) / ay
+				if dx * dx + dy * dy <= 1.0:
+					carve.call(Vector2i(x, y))
+		chambers.append([cc, ax, ay])
+	# Winding tunnels, two tiles high so Delvers fit.
+	for i in 5:
+		var p := Vector2(rng.randi_range(3, width - 4), rng.randi_range(14, height - 4))
+		var dir := 1.0 if rng.randf() < 0.5 else -1.0
+		var drift := 0.0
+		for step in rng.randi_range(14, 30):
+			carve.call(Vector2i(p))
+			carve.call(Vector2i(p) + MOVE_UP)
+			drift = clampf(drift + rng.randf_range(-0.3, 0.3), -0.6, 0.6)
+			p += Vector2(dir, drift)
+			p.y = clampf(p.y, 3, height - 3)
+			if p.x < 2 or p.x > width - 3:
+				dir = -dir
+	# Short shafts, two wide.
+	for i in 3:
+		var sx := rng.randi_range(4, width - 6)
+		var sy := rng.randi_range(14, height - 10)
+		for y in range(sy, sy + rng.randi_range(4, 7)):
+			carve.call(Vector2i(sx, y))
+			carve.call(Vector2i(sx + 1, y))
+	# Pools: the floor row of the larger chambers fills with water (pumpable like a spring).
+	for ch in chambers:
+		var cc: Vector2i = ch[0]
+		if rng.randf() < 0.35:
+			continue  # not every chamber holds water
+		for x in range(cc.x - int(ch[1]), cc.x + int(ch[1]) + 1):
+			for y in range(cc.y, cc.y + int(ch[2]) + 1):
+				var c := Vector2i(x, y)
+				if in_bounds(c) and materials[idx(c)] == EMPTY and in_bounds(c + Vector2i.DOWN) \
+						and materials[idx(c + Vector2i.DOWN)] != EMPTY and rng.randf() < 0.8:
+					pools.append(c)
+					break
+	# Starting room: 18 wide x 5 high, copper floor below it.
 	for y in range(ry, ry + 5):
 		for x in range(rx, rx + 18):
 			materials[idx(Vector2i(x, y))] = EMPTY
@@ -176,7 +253,7 @@ func generate(seed_value: int) -> void:
 	for y in range(16, height - 2):
 		for x in range(2, width - 2, 9):
 			var c := Vector2i(x, y)
-			if materials[idx(c)] == EMPTY and materials[idx(c + MOVE_UP)] == EMPTY \
+			if materials[idx(c)] == EMPTY and materials[idx(c + MOVE_UP)] == EMPTY and not c in pools \
 					and materials[idx(c + Vector2i.DOWN)] != EMPTY and springs.size() < 6:
 				springs.append(c)
 	_nav_dirty = true
@@ -184,6 +261,10 @@ func generate(seed_value: int) -> void:
 	for x in range(rx + 11, rx + 15):
 		for y in range(ry + 9, ry + 11):
 			materials[idx(Vector2i(x, y))] = mats.iron
+	for y in range(ry - 2, ry + 8):
+		for x in range(rx - 3, rx + 21):
+			if in_bounds(Vector2i(x, y)):
+				revealed[idx(Vector2i(x, y))] = 1
 	add_building("elevator", Vector2i(rx + 1, floor_y), true)
 	if rules.get("start", {}).get("choose_first", false):
 		# Conor 2026-12-20: one Delver, picked from three at the start.
@@ -210,6 +291,8 @@ func elevator_door() -> Vector2i:
 
 
 func spring_at(c: Vector2i) -> bool:
+	if c in pools:
+		return true
 	return springs.has(c)
 
 
@@ -661,7 +744,7 @@ func _remove_job(id: int) -> void:
 func _job_blocked(j: Dictionary) -> bool:
 	## Safety (G-033, G-034): don't remove a floor someone stands on; don't fill a cell someone is in.
 	if j.kind == "dig":
-		return delver_at(j.cell + MOVE_UP) and not has_ladder(j.cell + MOVE_UP)
+		return (delver_at(j.cell + MOVE_UP) and not has_ladder(j.cell + MOVE_UP)) or _dig_storage_full(j.cell)
 	if j.kind == "build" and j.what == "floor":
 		return delver_at(j.cell) or delver_at(j.cell + Vector2i.DOWN)  # feet or head in the cell
 	return false
@@ -674,6 +757,11 @@ func _max_workers(j: Dictionary) -> int:
 func _can_work_from(stand: Vector2i, j: Dictionary) -> bool:
 	## Reach (G-056, G-057): one tile around the whole body - 3 wide, from one below the feet
 	## to one above the head.
+	if j.kind in AUTO_JOBS and buildings.has(j.get("building", -1)):
+		# Machines and grow beds are worked standing in front of them, on their own floor
+		# (Conor 2026-12-20: never from a ladder or the side).
+		var b: Dictionary = buildings[j.building]
+		return stand.y == b.y and stand.x >= b.x and stand.x < b.x + b.w
 	var rx := int(rules.delver.reach_x)
 	var up := int(rules.delver.reach_up)
 	var down := int(rules.delver.reach_down)
@@ -696,7 +784,7 @@ func unreachable_jobs() -> Array:
 func _job_skill(j: Dictionary) -> String:
 	match j.kind:
 		"dig": return "mining"
-		"build", "deconstruct": return "construction"
+		"build", "deconstruct", "upgrade": return "construction"
 		"plant", "harvest": return "farming"
 		"operate": return building_def(j.what).get("skill", "machinery")
 	return ""
@@ -713,6 +801,7 @@ func _complete_job(j: Dictionary) -> void:
 			elif mat_by_id.has(m):
 				ledger.add_all(rules.materials[mat_by_id[m]].yields)
 			set_material(c, EMPTY)
+			_count("dug")
 		"build":
 			if j.what == "ladder":
 				ladders[idx(c)] = 1
@@ -737,6 +826,11 @@ func _complete_job(j: Dictionary) -> void:
 				for r in cost:
 					ledger.add("dirt" if r == "basic" else r, float(cost[r]))
 				remove_building(j.building)
+		"upgrade":
+			if buildings.has(j.building):
+				buildings[j.building].level = int(buildings[j.building].get("level", 1)) + 1
+				_log("Upgraded: %s" % building_name(buildings[j.building]))
+				building_changed.emit(j.building)
 		"plant":
 			if buildings.has(j.building):
 				buildings[j.building].crop = "growing"
@@ -745,7 +839,10 @@ func _complete_job(j: Dictionary) -> void:
 		"harvest":
 			if buildings.has(j.building):
 				var b: Dictionary = buildings[j.building]
-				ledger.add_all(building_def(b.type).crop.yield, true)
+				var y: Dictionary = building_def(b.type).crop.yield
+				for r in y:
+					ledger.add(r, float(y[r]) * tech_mult("crop_yield"), true)
+				_count("harvests")
 				b.crop = "empty"
 				b.growth = 0.0
 				building_changed.emit(j.building)
@@ -874,7 +971,7 @@ func _tick_buildings(dt: float) -> void:
 			continue
 		b.status = ""
 		var run := _machine_wants_run(b)
-		var speed := 1.0
+		var speed := level_mult(b)
 		if run and def.get("operator", false):
 			var jid := _auto_job(b.id, "operate")
 			if jid == -1 or jobs[jid].workers.is_empty():
@@ -882,7 +979,7 @@ func _tick_buildings(dt: float) -> void:
 				b.status = "Waiting for a Delver"
 			else:
 				var d := delver_by_id(jobs[jid].workers[0])
-				speed = Skills.work_speed(d.skills[def.get("skill", "machinery")].level) if d.has("skills") else 1.0
+				speed *= Skills.work_speed(d.skills[def.get("skill", "machinery")].level) if d.has("skills") else 1.0
 				_give_xp(jobs[jid], per_sec(arch.get("activity_xp", {}).get("operate_per_min", 0)) * dt)
 		if run:
 			for r in def.get("consumes", {}):
@@ -897,6 +994,8 @@ func _tick_buildings(dt: float) -> void:
 					_add_research(per_sec(def.produces[r]) * dt * speed)
 				else:
 					ledger.add(r, per_sec(def.produces[r]) * dt * speed, true)
+					if r == "iron":
+						_count("iron_made", per_sec(def.produces[r]) * dt * speed)
 			b.status = "Running"
 		elif not b.on:
 			b.status = "Switched off"
@@ -938,6 +1037,137 @@ func crop_stage(b: Dictionary) -> String:
 
 func resource_name(r: String) -> String:
 	return rules.get("resource_names", {}).get(r, r.capitalize())
+
+
+# ---------------------------------------------------------------- upgrades, effects, goals (Conor 2026-12-20)
+
+func tech_mult(effect: String) -> float:
+	var m := 1.0
+	for id in research_done:
+		m *= float(research.techs[id].get("effects", {}).get(effect, 1.0))
+	return m
+
+
+func level_mult(b: Dictionary) -> float:
+	return pow(float(rules.get("upgrade_mult", 1.5)), int(b.get("level", 1)) - 1)
+
+
+func building_name(b: Dictionary) -> String:
+	var def := building_def(b.type)
+	if int(b.get("level", 1)) >= 2 and def.has("upgrade"):
+		return def.upgrade.name
+	return def.name
+
+
+func can_upgrade(b: Dictionary) -> String:
+	## Why this building can't be upgraded now ("" = it can). In-place upgrades (O-017, Conor yes).
+	var def := building_def(b.type)
+	if not def.has("upgrade") or not b.built:
+		return "Can't be upgraded"
+	if int(b.get("level", 1)) >= 2:
+		return "Already upgraded"
+	if not "upgrades" in research_done:
+		return "Research Machine upgrades first"
+	for j in jobs.values():
+		if j.kind == "upgrade" and j.get("building", -1) == b.id:
+			return "Upgrade already queued"
+	if not ledger.can_afford(def.upgrade.cost):
+		return "Not enough materials"
+	return ""
+
+
+func queue_upgrade(bid: int) -> String:
+	if not buildings.has(bid):
+		return "Nothing to upgrade"
+	var b: Dictionary = buildings[bid]
+	var why := can_upgrade(b)
+	if why != "":
+		return why
+	var def := building_def(b.type)
+	_add_job({"kind": "upgrade", "what": b.type, "cell": Vector2i(b.x, b.y), "time": float(def.upgrade.build_time),
+		"paid": ledger.pay(def.upgrade.cost), "building": bid})
+	return ""
+
+
+func _dig_storage_full(c: Vector2i) -> bool:
+	## A dig waits while every material it would give is already at its storage limit.
+	var m := material(c)
+	var y: Dictionary = rules.built_floor.yields if m == FLOOR else rules.materials.get(mat_by_id.get(m, ""), {}).get("yields", {})
+	if y.is_empty():
+		return false
+	for r in y:
+		if ledger.space(r) >= 1.0:
+			return false
+	return true
+
+
+func full_stores() -> Array:
+	## Raw materials at their storage limit (for the HUD warning).
+	var out: Array = []
+	for r in ["dirt", "stone", "copper", "coal", "algae", "iron_ore", "iron", "parts", "silver_ore", "lime", "sand", "rare_mineral"]:
+		if ledger.capacity.has(r) and ledger.space(r) < 1.0:
+			out.append(r)
+	return out
+
+
+func _count(stat: String, n: float = 1.0) -> void:
+	stats[stat] = float(stats.get(stat, 0.0)) + n
+
+
+func goal_met(g: Dictionary) -> bool:
+	if g.has("built"):
+		return has_built(g.built)
+	return float(stats.get(g.stat, 0.0)) >= float(g.count)
+
+
+func current_goals(n: int = 3) -> Array:
+	## The next few goals not yet done (indexes into rules.goals).
+	var out: Array = []
+	var goals: Array = rules.get("goals", [])
+	for i in goals.size():
+		if not i in goals_done:
+			out.append(i)
+			if out.size() >= n:
+				break
+	return out
+
+
+func _update_goals() -> void:
+	var goals: Array = rules.get("goals", [])
+	for i in goals.size():
+		if not i in goals_done and goal_met(goals[i]):
+			goals_done.append(i)
+			_log("Goal done: %s" % goals[i].text)
+
+
+# ---------------------------------------------------------------- fog (Conor 2026-12-20)
+
+const REVEAL_RADIUS := 4
+
+
+func reveal_around(c: Vector2i, r: int = REVEAL_RADIUS) -> bool:
+	var any := false
+	for y in range(c.y - r, c.y + r + 1):
+		for x in range(c.x - r, c.x + r + 1):
+			var p := Vector2i(x, y)
+			if in_bounds(p) and (p - c).length_squared() <= r * r + 1 and revealed[idx(p)] == 0:
+				revealed[idx(p)] = 1
+				any = true
+	return any
+
+
+func is_revealed(c: Vector2i) -> bool:
+	return in_bounds(c) and revealed[idx(c)] == 1
+
+
+func _tick_reveal() -> void:
+	var any := false
+	for d in delvers:
+		if d.get("seen_from", Vector2i(-99, -99)) != d.cell:
+			d.seen_from = d.cell
+			any = reveal_around(d.cell) or any
+	if any:
+		revealed_changed.emit()
 
 
 # ---------------------------------------------------------------- research (stage 2)
@@ -986,6 +1216,7 @@ func _add_research(points: float) -> void:
 	if research_points[id] >= float(research.techs[id].cost):
 		research_done.append(id)
 		active_research = ""
+		_count("researched")
 		_log("Research complete: %s" % research.techs[id].name)
 		_update_auto_jobs()
 		research_changed.emit()
@@ -998,9 +1229,11 @@ func tick(dt: float) -> void:
 	_reach_timer -= dt
 	if _reach_timer <= 0.0:
 		_reach_timer = 1.0
+		_update_goals()
 		_update_auto_jobs()
 		update_reachability()
 	_tick_shift(dt)
+	_tick_reveal()
 	_tick_buildings(dt)
 	ledger.consume("oxygen", per_sec(rules.delver.oxygen_use) * delvers.size() * dt)
 	ledger.tick_rates(dt)
@@ -1018,7 +1251,8 @@ func tick(dt: float) -> void:
 			var skill := _job_skill(j)
 			for wid in j.workers:
 				var d := delver_by_id(wid)
-				j.progress += dt * Skills.work_speed(d.skills[skill].level) * _o2_factor()
+				j.progress += dt * Skills.work_speed(d.skills[skill].level) * _o2_factor() \
+					* (tech_mult("dig_speed") if j.kind == "dig" else 1.0)
 			if j.progress >= j.time:
 				_complete_job(j)
 
@@ -1221,6 +1455,16 @@ func _tick_delver(d: Dictionary, dt: float) -> void:
 				_release(d)
 			else:
 				d.facing = _work_facing(d, jobs[d.job])
+				if jobs[d.job].kind == "operate" and not assigned_to(d, jobs[d.job]):
+					# Machine shifts: after a while an operator looks for other waiting work, so a
+					# single Delver isn't stuck on one machine forever.
+					d.shift_t = float(d.get("shift_t", 0.0)) + dt
+					if d.shift_t > OPERATE_SHIFT and _other_work_waiting(d):
+						d.shift_t = 0.0
+						d.left_job = d.job
+						_release(d)
+						d.state = "idle"
+						d.think = 0.0
 		"to_use":
 			var b: Dictionary = buildings.get(d.target_building, {})
 			if b.is_empty() or b.occupant != -1:
@@ -1267,7 +1511,7 @@ func _tick_delver(d: Dictionary, dt: float) -> void:
 				_wake(d)
 
 
-const WORK_TYPES := {"dig": "dig", "build": "build", "deconstruct": "build", "operate": "operate",
+const WORK_TYPES := {"dig": "dig", "build": "build", "deconstruct": "build", "upgrade": "build", "operate": "operate",
 	"plant": "farm", "harvest": "farm"}
 
 
@@ -1380,6 +1624,18 @@ func _walk(d: Dictionary, path: Array) -> void:
 		_start_segment(d)
 
 
+const OPERATE_SHIFT := 30.0
+
+
+func _other_work_waiting(d: Dictionary) -> bool:
+	for id in jobs:
+		var j: Dictionary = jobs[id]
+		if id != d.job and not j.kind in AUTO_JOBS and j.claimed.is_empty() and not j.get("unreachable", false) \
+				and not _build_waiting(j) and may_do(d, j):
+			return true
+	return false
+
+
 func _find_work(d: Dictionary) -> void:
 	## Highest priority first, then nearest; a Delver prefers work matching their skills (G-051).
 	if jobs.is_empty():
@@ -1390,7 +1646,7 @@ func _find_work(d: Dictionary) -> void:
 	var best_score := INF
 	for id in jobs:
 		var j: Dictionary = jobs[id]
-		if _build_waiting(j) or j.claimed.size() >= _max_workers(j) or not may_do(d, j):
+		if _build_waiting(j) or j.claimed.size() >= _max_workers(j) or not may_do(d, j) or id == d.get("left_job", -1):
 			continue
 		var s := _best_stand(search, j)
 		if s.x < 0:
@@ -1403,6 +1659,7 @@ func _find_work(d: Dictionary) -> void:
 			best_score = score
 			best_job = id
 			best_cell = s
+	d.left_job = -1
 	if best_job == -1:
 		return
 	_claim(d, best_job, path_to(search, best_cell))
@@ -1555,12 +1812,13 @@ func to_save() -> Dictionary:
 			js[id] = j
 	return {"version": SAVE_VERSION, "saved_utc": Time.get_datetime_string_from_system(true),
 		"seed": int(rules.world.seed), "width": width, "height": height,
-		"materials": materials, "ladders": ladders, "springs": springs,
+		"materials": materials, "ladders": ladders, "springs": springs, "revealed": revealed,
 		"buildings": bs, "jobs": js, "delvers": ds, "amounts": ledger.amounts.duplicate(),
 		"next_id": _next_id, "game_time": game_time, "shift_number": shift_number,
 		"shift_time": shift_time, "resting": resting, "events": events,
 		"shift_start_amounts": _shift_start_amounts, "recruit_offer": recruit_offer,
-		"research_done": research_done, "research_points": research_points, "active_research": active_research}
+		"research_done": research_done, "research_points": research_points, "active_research": active_research,
+		"stats": stats, "goals_done": goals_done, "pools": pools}
 
 
 func from_save(s: Dictionary) -> bool:
@@ -1570,6 +1828,10 @@ func from_save(s: Dictionary) -> bool:
 	# v1 -> v2: research added (missing keys default to nothing researched).
 	materials = s.materials
 	ladders = s.ladders
+	if s.has("revealed"):
+		revealed = s.revealed
+	else:
+		revealed.fill(1)  # saves from before the fog: everything already seen
 	springs = s.springs
 	buildings = s.buildings
 	jobs = s.jobs
@@ -1588,6 +1850,9 @@ func from_save(s: Dictionary) -> bool:
 	research_done = s.get("research_done", [])
 	research_points = s.get("research_points", {})
 	active_research = s.get("active_research", "")
+	stats = s.get("stats", {})
+	goals_done = s.get("goals_done", [])
+	pools = s.get("pools", [])
 	building_at.fill(-1)
 	for b in buildings.values():
 		for c in building_cells(b):

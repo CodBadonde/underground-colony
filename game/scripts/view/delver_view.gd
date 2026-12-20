@@ -15,8 +15,11 @@ var _sfx := AudioStreamPlayer2D.new()
 var _sfx_timer := 0.0
 static var _clinks: Array = []
 static var _knocks: Array = []
-const SMOKE_JOBS := ["dig", "build", "deconstruct", "plant", "harvest"]
-var _spread := 0.0  # sideways nudge so Delvers sharing a tile don't hide each other
+const SMOKE_JOBS := ["dig", "build", "deconstruct", "upgrade", "plant", "harvest", "operate"]
+var _spread := 0.0
+var bubble := Sprite2D.new()      # need icon over the head (Conor 2026-12-20)
+var _bubble_need := ""
+static var _need_tex := {}  # sideways nudge so Delvers sharing a tile don't hide each other
 
 
 func setup(p_d: Dictionary, p_sim: SimWorld) -> void:
@@ -43,6 +46,11 @@ func setup(p_d: Dictionary, p_sim: SimWorld) -> void:
 	_sfx.max_distance = 3000.0
 	_sfx.volume_db = -8.0
 	add_child(_sfx)
+	if _need_tex.is_empty():
+		for n in ["health", "toilet", "hunger", "hygiene", "energy"]:
+			_need_tex[n] = load("res://art/needs/need_%s.png" % n)
+	bubble.visible = false
+	add_child(bubble)
 	z_index = 5
 
 
@@ -51,6 +59,7 @@ func _process(dt: float) -> void:
 	visible = not d.hidden
 	if not visible:
 		return
+	_update_bubble()
 	var feet: Vector2 = Vector2(d.pos.x * T + T / 2.0, (d.pos.y + 1.0) * T + SINK)
 	var tx: Texture2D = tex[d.facing] if tex.has(d.facing) else tex.towards
 	var h := float(tx.get_height())
@@ -102,6 +111,36 @@ func _process(dt: float) -> void:
 	_spread = lerpf(_spread, want, minf(1.0, dt * 6.0))
 	position = feet + Vector2(_spread, 0)
 	sprite.position = offset
+
+
+func _update_bubble() -> void:
+	## Shows the most pressing need (in Conor's priority order) once it reaches "soon".
+	var need := ""
+	if d.state != "sleeping":
+		for n in sim.rules.needs.order:
+			if d.needs[n] < float(sim.rules.needs[n].soon):
+				need = n
+				break
+	if need != _bubble_need:
+		_bubble_need = need
+		bubble.visible = need != ""
+		if need != "":
+			bubble.texture = _need_tex[need]
+			var s := 170.0 / float(bubble.texture.get_width())
+			bubble.scale = Vector2(s, s)
+		queue_redraw()
+	if bubble.visible:
+		bubble.position = Vector2(0, -520 - 8.0 * sin(_t * 3.0))
+		queue_redraw()
+
+
+func _draw() -> void:
+	if bubble.visible:
+		var p := bubble.position
+		var urgent: bool = d.needs[_bubble_need] < float(sim.rules.needs[_bubble_need].urgent)
+		draw_circle(p, 105, Color(0.95, 0.92, 0.85, 0.92) if not urgent else Color(1.0, 0.55, 0.5, 0.95))
+		draw_circle(p + Vector2(-30, 105), 20, Color(0.95, 0.92, 0.85, 0.92))
+		draw_circle(p + Vector2(-48, 140), 11, Color(0.95, 0.92, 0.85, 0.92))
 
 
 func _machine_x() -> float:
@@ -162,7 +201,7 @@ func _tick_sound(dt: float, working: bool) -> void:
 	if _sfx_timer > 0.0:
 		return
 	var kind := _job_kind()
-	if not kind in ["dig", "build", "deconstruct"]:
+	if not kind in ["dig", "build", "deconstruct", "upgrade"]:
 		return
 	var digging: bool = kind == "dig"
 	var pool: Array = _clinks if digging else _knocks

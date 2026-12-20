@@ -53,7 +53,27 @@ func delver_view(id: int) -> Node2D:
 	return _delver_nodes.get(id)
 
 
-func _process(_dt: float) -> void:
+var _crate_timer := 0.0
+var _crates_full := false
+
+
+func _stores_half_full() -> bool:
+	for r in ["dirt", "stone"]:
+		if sim.ledger.get_amount(r) > sim.ledger.capacity.get(r, INF) * 0.5:
+			return true
+	return false
+
+
+func _process(dt: float) -> void:
+	_crate_timer += dt
+	if _crate_timer > 2.0:
+		_crate_timer = 0.0
+		var full := _stores_half_full()
+		if full != _crates_full:
+			_crates_full = full
+			for id in sim.buildings:
+				if sim.buildings[id].type == "storage_crate":
+					_on_building_changed(id)
 	queue_redraw()  # job markers pulse; cheap (a handful of rects)
 	var f := int(Time.get_ticks_msec() / 1000.0 * FPS)
 	for id in _frames:
@@ -70,6 +90,13 @@ func _draw_ladders() -> void:
 
 
 func _draw() -> void:
+	for c in sim.pools:
+		# Standing water: a shallow pool on the cave floor (pumpable like a spring).
+		var top: float = (c.y + 0.55) * T + SINK
+		var r := Rect2(c.x * T, top, T, (c.y + 1) * T + SINK - top)
+		draw_rect(r, Color(0.2, 0.45, 0.75, 0.55))
+		var wave: float = 6.0 * sin(Time.get_ticks_msec() / 600.0 + c.x)
+		draw_line(Vector2(c.x * T, top + wave * 0.3), Vector2((c.x + 1) * T, top - wave * 0.3), Color(0.7, 0.88, 1.0, 0.8), 6.0)
 	for c in sim.springs:
 		var sw := float(spring_tex.get_width())
 		var sh := float(spring_tex.get_height())
@@ -90,6 +117,10 @@ func _draw() -> void:
 			draw_texture_rect(ladder_tex, Rect2(j.cell.x * T + (T - w) / 2.0, j.cell.y * T + SINK, w, T), false, Color(1, 1, 1, 0.45))
 		elif j.kind == "build" and j.what == "floor":
 			draw_texture_rect(floor_tex, Rect2(j.cell.x * T, j.cell.y * T, T, T), false, Color(1, 1, 1, 0.45))
+		elif j.kind == "upgrade":
+			var b: Dictionary = sim.buildings.get(j.building, {})
+			if not b.is_empty():
+				draw_rect(Rect2(b.x * T, (b.y - b.h + 1) * T + SINK, b.w * T, b.h * T), Color(0.4, 0.8, 1.0, 0.25 * pulse + 0.1))
 		elif j.kind == "deconstruct":
 			draw_rect(Rect2(j.cell.x * T, j.cell.y * T, T, T), Color(1, 0.3, 0.2, 0.3 * pulse))
 		if bad:
@@ -155,6 +186,8 @@ func _on_building_added(id: int) -> void:
 func _art_state(b: Dictionary, def: Dictionary) -> String:
 	if b.type == "toilet":
 		return "occupied" if b.occupant != -1 else "vacant"
+	if b.type == "storage_crate":
+		return "full" if _stores_half_full() else "empty"
 	return def.art.keys()[0]
 
 
@@ -178,16 +211,39 @@ func _on_building_changed(id: int) -> void:
 	s.position = Vector2(x, bottom - th)
 	if not b.built:
 		s.modulate = Color(0.7, 0.85, 1.0, 0.45)
-	elif b.type == "grill" and not b.running:
-		s.modulate = Color(0.55, 0.55, 0.6)  # no "off" grill art yet: shown dimmed when idle
 	elif b.on:
 		s.modulate = Color.WHITE
 	else:
 		s.modulate = Color(0.6, 0.6, 0.6)
+	_update_sound(s, b, def, tw, th)
 	var off: Sprite2D = s.get_node("Off")
 	off.visible = b.built and not b.on
 	off.position = Vector2(tw / 2.0, th * 0.35)
 	_update_crop(s, b, tw, th)
+
+
+func _update_sound(s: Sprite2D, b: Dictionary, def: Dictionary, tw: float, th: float) -> void:
+	## Placeholder machine sounds while running (Conor 2026-12-20), looped.
+	if not def.has("sound"):
+		return
+	var p: AudioStreamPlayer2D = s.get_node_or_null("Sound")
+	if p == null:
+		p = AudioStreamPlayer2D.new()
+		p.name = "Sound"
+		p.stream = load("res://audio/sfx/%s.wav" % def.sound)
+		p.max_distance = 2600.0
+		p.volume_db = -14.0
+		var id: int = b.id
+		p.finished.connect(func():
+			if sim.buildings.has(id) and sim.buildings[id].running:
+				p.play())
+		s.add_child(p)
+	p.position = Vector2(tw / 2.0, th / 2.0)
+	var want: bool = b.built and b.running
+	if want and not p.playing:
+		p.play()
+	elif not want and p.playing:
+		p.stop()
 
 
 func _update_crop(s: Sprite2D, b: Dictionary, tw: float, th: float) -> void:

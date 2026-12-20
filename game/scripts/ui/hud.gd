@@ -49,6 +49,10 @@ var _delver_sig := ""
 var _research_btn: Button
 var _ghost: Dictionary = {}
 var _confirm := HBoxContainer.new()
+var _goals := PanelContainer.new()
+var _goals_box := VBoxContainer.new()
+var _goals_open := true
+var _goals_sig := ""
 
 
 func setup(p_sim: SimWorld, p_rules: Dictionary) -> void:
@@ -61,6 +65,7 @@ func setup(p_sim: SimWorld, p_rules: Dictionary) -> void:
 	_build_top_bar()
 	_build_right_top()
 	_build_delver_list()
+	_build_goals()
 	_build_tools()
 	_build_speed()
 	_build_build_menu()
@@ -183,6 +188,38 @@ func _build_delver_list() -> void:
 	_root.add_child(scroll)
 	_delver_box.add_theme_constant_override("separation", 6)
 	scroll.add_child(_delver_box)
+
+
+func _build_goals() -> void:
+	## First goals for a new colony (Conor 2026-12-20). Tap the title to fold it away.
+	_goals.add_theme_stylebox_override("panel", UiKit.dark_panel(0.75))
+	_goals.position = Vector2(102, 112)
+	_root.add_child(_goals)
+	_goals_box.add_theme_constant_override("separation", 2)
+	_goals.add_child(_goals_box)
+
+
+func _refresh_goals() -> void:
+	var cur := sim.current_goals(3)
+	var sig := "%s:%s:%d" % [_goals_open, str(cur), sim.goals_done.size()]
+	if sig == _goals_sig:
+		return
+	_goals_sig = sig
+	_goals.visible = not cur.is_empty()
+	UiKit.clear(_goals_box)
+	var head := Button.new()
+	head.flat = true
+	head.text = "Goals %d/%d  %s" % [sim.goals_done.size(), sim.rules.goals.size(), "▾" if _goals_open else "▸"]
+	head.add_theme_font_size_override("font_size", 20)
+	head.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	head.pressed.connect(func():
+		_goals_open = not _goals_open
+		_refresh_goals())
+	_goals_box.add_child(head)
+	if _goals_open:
+		for i in cur:
+			_goals_box.add_child(UiKit.label("☐ " + sim.rules.goals[i].text, 19))
+	_goals.reset_size()
 
 
 func _tool_button(path: String, size := BTN) -> TextureButton:
@@ -310,11 +347,10 @@ func _build_items(category: String) -> Array:
 	if category == "Basics":
 		items.append(["ladder", "Ladder", "res://art/buildings/ladder.png", rules.ladder.cost])
 		items.append(["floor", "Floor tile", "res://art/buildings/floor_built.png", rules.built_floor.cost])
-		return items
 	for key in sim.building_defs:
 		var def: Dictionary = sim.building_defs[key]
 		if def.get("buildable", false) and def.get("category", "") == category:
-			var art: String = "vacant" if key == "toilet" else def.art.keys()[0]
+			var art: String = "vacant" if key == "toilet" else ("full" if key == "storage_crate" else def.art.keys()[0])
 			items.append([key, def.name, "res://art/buildings/%s_%s.png" % [key, art], def.cost])
 	return items
 
@@ -376,7 +412,7 @@ func world_tap(world_pos: Vector2) -> void:
 			return
 	var c := Vector2i(floori(p.x), floori(p.y))
 	var jid := sim.job_at(c)
-	if jid != -1 and sim.jobs[jid].kind != "build":
+	if jid != -1 and not sim.jobs[jid].kind in ["build", "upgrade"]:
 		_open_info("job", jid)
 		return
 	var bid := sim.building_at_cell(c)
@@ -472,7 +508,8 @@ func toast(t: String) -> void:
 
 
 func _on_event(t: String) -> void:
-	if t.contains("joined") or t.contains("collapsed") or t.contains("reached"):
+	if t.contains("joined") or t.contains("collapsed") or t.contains("reached") or t.begins_with("Goal") \
+			or t.begins_with("Research complete") or t.begins_with("Upgraded"):
 		toast(t)
 
 
@@ -518,6 +555,7 @@ func _refresh() -> void:
 	_research_btn.visible = sim.has_built("research_bench")
 	_refresh_warnings()
 	_refresh_delvers()
+	_refresh_goals()
 
 
 func _warnings() -> Array:
@@ -553,6 +591,9 @@ func _warnings() -> Array:
 		out.append(["warn_off", "%d switched off" % off.size(), "off:%d" % off[0]])
 	if sim.active_research == "" and sim.has_built("research_bench") and sim.research_done.size() < sim.research.techs.size():
 		out.append(["warn_off", "Choose a research", "research"])
+	var full := sim.full_stores()
+	if not full.is_empty():
+		out.append(["warn_off", "Storage full: %s" % sim.resource_name(full[0]).to_lower(), "inventory"])
 	var bad := sim.unreachable_jobs().size()
 	if bad > 0:
 		out.append(["alert_cant_reach", "Can't reach: %d" % bad, "reach"])

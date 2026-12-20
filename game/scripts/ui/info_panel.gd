@@ -103,7 +103,7 @@ func _fill_building(b: Dictionary) -> void:
 	var art := "res://art/buildings/%s_%s.png" % [b.type, def.art.keys()[0]]
 	if b.type == "toilet":
 		art = "res://art/buildings/toilet_vacant.png"
-	_header(def.name, art)
+	_header(sim.building_name(b), art)
 	var status: String = b.status
 	if not b.built:
 		status = "Waiting to be built"
@@ -117,7 +117,7 @@ func _fill_building(b: Dictionary) -> void:
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.custom_minimum_size = Vector2(W - 30, 0)
 	_box.add_child(info)
-	var speed := 1.0
+	var speed := sim.level_mult(b)
 	if def.get("operator", false):
 		var jid := -1
 		for id in sim.jobs:
@@ -127,7 +127,7 @@ func _fill_building(b: Dictionary) -> void:
 		if jid != -1 and not sim.jobs[jid].workers.is_empty():
 			var d := sim.delver_by_id(sim.jobs[jid].workers[0])
 			var sk: String = def.get("skill", "machinery")
-			speed = Skills.work_speed(d.skills[sk].level)
+			speed *= Skills.work_speed(d.skills[sk].level)
 			who = "Worked by %s (%s %d, %d%% speed)" % [d.name, sim.arch.skill_names[sk], d.skills[sk].level, roundi(speed * 100)]
 		_box.add_child(UiKit.label(who, 20))
 	if b.built and (def.get("operator", false) or def.has("crop")):
@@ -169,6 +169,8 @@ func _fill_building(b: Dictionary) -> void:
 		_box.add_child(UiKit.label("Colony: %d / %d" % [int(sim.ledger.get_amount(r0)), int(sim.ledger.capacity.get(r0, 0))], 20))
 	if def.has("produces") and def.produces.has("power") or def.get("consumes", {}).has("power"):
 		_box.add_child(UiKit.label("Power stored: %d / %d" % [int(sim.ledger.get_amount("power")), int(sim.ledger.capacity.get("power", 0))], 20))
+	if def.has("upgrade") and b.built:
+		_upgrade_row(b, def)
 	if b.built and b.type != "elevator":
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
@@ -193,6 +195,35 @@ func _fill_building(b: Dictionary) -> void:
 		_box.add_child(row)
 
 
+func _upgrade_row(b: Dictionary, def: Dictionary) -> void:
+	## In-place upgrade (O-017, Conor 2026-12-20): level II makes 50% more.
+	if int(b.get("level", 1)) >= 2:
+		_box.add_child(UiKit.label("Level II (+50%)", 20, Color(0.6, 0.85, 1.0)))
+		return
+	for j in sim.jobs.values():
+		if j.kind == "upgrade" and j.get("building", -1) == b.id:
+			var c := UiKit.button("Upgrading… tap to cancel", Vector2(W - 30, 54), 20)
+			c.pressed.connect(func():
+				sim.cancel_at(Vector2i(b.x, b.y))
+				refresh())
+			_box.add_child(c)
+			return
+	var why := sim.can_upgrade(b)
+	var cost: Array = []
+	for r in def.upgrade.cost:
+		cost.append("%d %s" % [int(def.upgrade.cost[r]), sim.resource_name(r).to_lower()])
+	var up := UiKit.button("Upgrade to %s\n%s" % [def.upgrade.name, ", ".join(cost)], Vector2(W - 30, 70), 18)
+	up.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	up.disabled = why != ""
+	up.pressed.connect(func():
+		var w := sim.queue_upgrade(b.id)
+		if w == "":
+			refresh())
+	_box.add_child(up)
+	if why != "":
+		_box.add_child(UiKit.label(why, 18, Color(1, 0.75, 0.5)))
+
+
 func _switchable(def: Dictionary) -> bool:
 	return def.has("produces") or def.has("consumes") or def.has("crop") or def.has("use")
 
@@ -202,6 +233,7 @@ func _fill_job(j: Dictionary) -> void:
 	match j.kind:
 		"dig": what = "Dig: " + sim.material_name(j.cell)
 		"build": what = "Build: " + (sim.building_def(j.what).name if sim.building_defs.has(j.what) else String(j.what).capitalize())
+		"upgrade": what = "Upgrade: " + sim.building_def(j.what).name
 		"deconstruct": what = "Remove: " + (sim.building_def(j.what).name if sim.building_defs.has(j.what) else String(j.what).capitalize())
 	_header(what, "res://art/buttons/btn_%s.png" % ("dig" if j.kind == "dig" else ("cancel" if j.kind == "deconstruct" else "build")))
 	var status := "Waiting for a Delver"
