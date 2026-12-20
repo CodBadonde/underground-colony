@@ -102,5 +102,22 @@
     "cost": {"basic": 20}, "build_time": 4.0, "capacity": {"raw_mushroom": 100, "meal": 100, "ration": 100},
     "info": "Stores 100 more of each kind of food.",
     "art": {"idle": "buildings/food_storage/food_storage.png"}
+  },
+  "research_bench": {
+    "name": "Research bench", "category": "Research", "footprint": [2, 2], "draw": [2, 1.8], "buildable": true,
+    "cost": {"stone": 20, "copper": 5}, "build_time": 6.0, "operator": true, "skill": "research",
+    "produces": {"research": 10},
+    "info": "A Delver studies here to earn research points for the chosen research. Opens the research screen.",
+    "art": {"idle": "buildings/research_bench/research_bench_light_off.png",
+            "running": ["buildings/research_bench/research_bench_light_on.png"]}
+  },
+  "smelting_furnace": {
+    "name": "Smelting furnace", "category": "Research", "footprint": [2, 2], "draw": [2, 2.5], "buildable": true,
+    "cost": {"stone": 30, "copper": 10}, "build_time": 8.0, "same_box": true,
+    "consumes": {"iron_ore": 4, "coal": 2}, "produces": {"iron": 2},
+    "info": "Burns coal to melt iron ore into iron bars. Runs by itself while it has ore and coal.",
+    "art": {"idle": "buildings/smelting_furnace/smelting_furnace_off.png",
+            "running": ["buildings/smelting_furnace/smelting_furnace_running_1.png", "buildings/smelting_furnace/smelting_furnace_running_2.png",
+                        "buildings/smelting_furnace/smelting_furnace_running_3.png"]}
   }
 }

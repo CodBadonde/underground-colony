@@ -34,8 +34,8 @@ func _ready() -> void:
 	camera = Camera2D.new()
 	camera.set_script(load("res://scripts/view/camera_controller.gd"))
 	add_child(camera)
-	var start: Dictionary = sim.delvers[0]
-	camera.setup(Vector2(sim.width, sim.height) * T, (Vector2(start.cell) + Vector2(0.5, -1.0)) * T)
+	var start: Vector2i = sim.delvers[0].cell if not sim.delvers.is_empty() else sim.elevator_door()
+	camera.setup(Vector2(sim.width, sim.height) * T, (Vector2(start) + Vector2(2.5, -1.0)) * T)
 	camera.tapped.connect(_on_tap)
 
 	hud = CanvasLayer.new()

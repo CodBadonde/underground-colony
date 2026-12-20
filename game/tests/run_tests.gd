@@ -344,3 +344,51 @@ func test_save_round_trip() -> void:
 	check(w2.ledger.get_amount("coal") == 12.0, "ledger restored")
 	check(w2.delvers.size() == 1 and w2.delvers[0].skills.mining.level == 10, "Delver and skills restored")
 	check(w2.building_at_cell(Vector2i(11, 5)) != -1 and w2.jobs.size() == 1, "buildings and jobs restored")
+
+
+func test_research_unlocks_buildings() -> void:
+	var w := make_world()
+	w.ledger.amounts.copper = 50.0
+	w.ledger.amounts.stone = 200.0
+	check(w.locked_by("oxygen_tank") == "storage", "oxygen tank starts locked")
+	check(w.queue_build("oxygen_tank", Vector2i(12, 5)).begins_with("Research"), "locked building can't be queued")
+	check(w.tech_state("electrolysis") == "locked", "water splitting needs storage first")
+	check(w.set_active_research("electrolysis") != "", "can't pick a locked research")
+	var id := w.add_building("research_bench", Vector2i(10, 5), true)
+	w.add_delver_of("medic", Vector2i(6, 5))
+	for i in 50:
+		w.tick(0.1)
+	check(w.buildings[id].status == "Choose a research", "bench idles until a research is chosen")
+	check(w.set_active_research("storage") == "", "pick storage tanks")
+	for i in 3000:
+		w.tick(0.1)
+	check("storage" in w.research_done, "research completes from bench work")
+	check(w.locked_by("oxygen_tank") == "" and w.tech_state("electrolysis") == "available", "tanks unlocked, next tech available")
+	check(w.queue_build("oxygen_tank", Vector2i(13, 5)) == "", "unlocked building can be queued")
+
+
+func test_smelting_furnace() -> void:
+	var w := make_world()
+	w.ledger.amounts.iron_ore = 10.0
+	w.ledger.amounts.coal = 10.0
+	w.add_building("smelting_furnace", Vector2i(10, 5), true)
+	for i in 300:
+		w.tick(0.1)
+	check(w.ledger.get_amount("iron") > 0.5, "furnace makes iron bars")
+	check(w.ledger.get_amount("iron_ore") < 10.0 and w.ledger.get_amount("coal") < 10.0, "uses ore and coal")
+
+
+func test_start_offers_one_of_three() -> void:
+	var w := SimWorld.new()
+	w.setup(load_json("res://data/game_rules.json"), load_json("res://data/buildings.json"))
+	w.generate(12345)
+	check(w.delvers.is_empty() and w.recruit_offer.size() == 3, "new colony starts with a choice of 3 Delvers")
+	w.accept_recruit(1)
+	check(w.delvers.size() == 1 and w.recruit_offer.is_empty(), "one Delver joins")
+	var s := w.to_save()
+	s.erase("research_done")
+	s.version = 1
+	var w2 := SimWorld.new()
+	w2.setup(load_json("res://data/game_rules.json"), load_json("res://data/buildings.json"))
+	w2.generate(12345)
+	check(w2.from_save(s) and w2.research_done.is_empty(), "version 1 saves still load")

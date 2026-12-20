@@ -7,8 +7,10 @@ _Last updated: 2026-12-19 by Account A_
 
 ## Current stage
 
-**Stage 1 — Core simulation** (milestone "Stage 1 — Core simulation"). Stage 0 signed off by
-Conor 2026-12-19. Tag `stage-0-complete` not yet created: tag pushes are refused from the cloud environment; create it on commit fcbb1d9 (the sign-off commit) from a machine that can push tags. See `docs/stages/stage-01-core-simulation.md`.
+**Stage 2 — Mining, construction and research** (milestone "Stage 2 — Mining, construction and research").
+Stage 1 signed off by Conor 2026-12-20 after the v0.2.0 playtest. Tags `stage-0-complete` (on fcbb1d9) and
+`stage-1-complete` (on 8215472) are not created yet: tag pushes are refused from the cloud environment.
+See `docs/stages/stage-02-mining-construction-research.md`.
 
 ## State of the repository
 
@@ -26,7 +28,11 @@ Conor 2026-12-19. Tag `stage-0-complete` not yet created: tag pushes are refused
   4. Shift Summary on Conor's panel frame at each rest; every 5th Shift pick 1 of 3 recruits (or none).
      One save slot: autosave after the summary, on leaving the app, and from the menu (☰). New colony from the menu.
   - Quick pop-ups (build menu, building/job/inventory) don't pause; full-screen screens do (G-048).
-- 69 headless tests pass. CI: tests on every push; Android debug APK published to the "playtest" pre-release on every push to `main`.
+- **v0.3.0 (stage 2 start):** new colony starts with one Delver picked from 3 and few materials (G-065);
+  research bench + research screen (opens once a bench is built) with 3 techs; locked buildings greyed in
+  the build menu (G-066); smelting furnace makes iron bars (G-067); a small iron vein under the start room.
+  Save version 2 (v1 saves still load).
+- 83 headless tests pass. CI: tests on every push; Android debug APK published to the "playtest" pre-release on every push to `main`.
 
 ## Work in progress
 
@@ -36,15 +42,15 @@ Conor 2026-12-19. Tag `stage-0-complete` not yet created: tag pushes are refused
 
 ## Exact next step
 
-1. Wait for Conor's playtest of v0.2.0 on his phone, then turn feedback into issues.
-2. Open stage-1 leftovers: #6 tile-size sign-off on the phone, #7 coding conventions (write them into
-   `docs/architecture/README.md`), tag `stage-0-complete` on fcbb1d9 from a machine that can push tags.
-3. Then the stage 1 test gate (`docs/stages/stage-01-core-simulation.md`).
+1. Wait for Conor's playtest of v0.3.0.
+2. Next stage 2 items (see the stage file): stockpile capacity with a storage building (needs art),
+   uses for iron, more research, building upgrades once Conor confirms O-017.
 
 ## Waiting on Conor
 
-- Playtest feedback on v0.2.0 (balance numbers are placeholders: D-013).
-- Art still missing: grill off state, off/working states for pumps and the water oxygen generator,
+- Playtest feedback on v0.3.0 (balance numbers are placeholders: D-013).
+- O-017 building upgrades: proposed in place first, modules later; not confirmed.
+- Art still missing: a storage crate/bin for dirt and stone; iron bar icon; grill off state, off/working states for pumps and the water oxygen generator,
   resource icons for iron ore, silver ore, lime, sand, rare mineral (inventory shows text only).
 
 ## Known problems
@@ -54,7 +60,7 @@ Conor 2026-12-19. Tag `stage-0-complete` not yet created: tag pushes are refused
 - Delvers don't plan their own ladders; jobs out of reach show the can't-reach alert.
 - Direct job-to-Delver assignment not built (Delvers pick by priority, distance and skill).
 - Sounds are synthesized placeholders. Only one Android key (debug).
-- Save format: `user://colony.save` (var_to_str of `SimWorld.to_save()`, version 1), `.bak` kept.
+- Save format: `user://colony.save` (var_to_str of `SimWorld.to_save()`, version 2), `.bak` kept.
 
 ## How to test the current build
 

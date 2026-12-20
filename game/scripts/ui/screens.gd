@@ -308,3 +308,94 @@ func show_menu() -> void:
 	var c := UiKit.button("Back to the colony", Vector2(300, 60), 26)
 	c.pressed.connect(close)
 	bottom.add_child(c)
+
+
+# ---------------------------------------------------------------- first Delver (Conor 2026-12-20)
+
+func show_start() -> void:
+	var parts := _open("start", "A new colony")
+	var content: VBoxContainer = parts[2]
+	var intro := UiKit.label("The elevator has brought one Delver down. Choose who starts the colony:", 24)
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro.custom_minimum_size = Vector2(900, 0)
+	content.add_child(intro)
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 10)
+	content.add_child(cards)
+	for i in sim.recruit_offer.size():
+		cards.add_child(_recruit_card(sim.recruit_offer[i], i))
+
+
+# ---------------------------------------------------------------- research (stage 2)
+
+func show_research() -> void:
+	var parts := _open("research", "Research")
+	var content: VBoxContainer = parts[2]
+	var bottom: HBoxContainer = parts[3]
+	var intro := UiKit.label("Pick what to study. A Delver at a research bench earns points (faster with Research skill).", 21)
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro.custom_minimum_size = Vector2(900, 0)
+	content.add_child(intro)
+	for id in sim.research.order:
+		content.add_child(_tech_row(id))
+	var c := UiKit.button("Close", Vector2(220, 60), 26)
+	c.pressed.connect(close)
+	bottom.add_child(c)
+
+
+func _tech_row(id: String) -> PanelContainer:
+	var t: Dictionary = sim.research.techs[id]
+	var state := sim.tech_state(id)
+	var tint: Color = {"done": Color(0.3, 0.75, 0.35, 0.45), "active": Color(0.95, 0.8, 0.3, 0.5),
+		"available": Color(1, 1, 1, 0.3), "locked": Color(0.3, 0.3, 0.3, 0.3)}[state]
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiKit.tint_panel(tint, 10))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	p.add_child(row)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 0)
+	row.add_child(left)
+	left.add_child(UiKit.label("%s  (%d points)" % [t.name, int(t.cost)], 24))
+	var info := UiKit.label(t.info, 19)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.custom_minimum_size = Vector2(600, 0)
+	left.add_child(info)
+	var icons := HBoxContainer.new()
+	icons.add_theme_constant_override("separation", 6)
+	icons.add_child(UiKit.label("Unlocks:", 18))
+	for key in t.unlocks:
+		var def := sim.building_def(key)
+		icons.add_child(UiKit.icon("res://art/buildings/%s_%s.png" % [key, def.art.keys()[0]], 40))
+		icons.add_child(UiKit.label(def.name + "  ", 18))
+	left.add_child(icons)
+	var right := VBoxContainer.new()
+	right.custom_minimum_size = Vector2(190, 0)
+	right.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(right)
+	match state:
+		"done":
+			right.add_child(UiKit.label("Done", 24))
+		"active":
+			var b := UiKit.bar(float(t.cost), Color(0.95, 0.75, 0.25), Vector2(180, 20))
+			b.value = float(sim.research_points.get(id, 0.0))
+			right.add_child(b)
+			right.add_child(UiKit.label("Studying %d / %d" % [int(b.value), int(t.cost)], 19))
+		"available":
+			var go := UiKit.button("Study this", Vector2(180, 58), 22)
+			go.pressed.connect(func():
+				sim.set_active_research(id)
+				show_research())
+			right.add_child(go)
+			if sim.research_points.get(id, 0.0) > 0.0:
+				right.add_child(UiKit.label("%d / %d so far" % [int(sim.research_points[id]), int(t.cost)], 18))
+		"locked":
+			var names: Array = []
+			for r in t.requires:
+				names.append(sim.research.techs[r].name)
+			var l := UiKit.label("Needs " + ", ".join(names), 19)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size = Vector2(180, 0)
+			right.add_child(l)
+	return p

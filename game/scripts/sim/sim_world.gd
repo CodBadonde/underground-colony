@@ -15,12 +15,13 @@ signal shift_phase_changed(resting: bool)
 signal shift_ended(summary: Dictionary)
 signal delver_added(index: int)
 signal event(text: String)
+signal research_changed
 
 const EMPTY := 0
 const FLOOR := 10          # built floor tile
 const MOVE_UP := Vector2i(0, -1)
 const AUTO_JOBS := ["operate", "plant", "harvest"]   # created by the colony, not the player
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 
 var rules: Dictionary
 var building_defs: Dictionary
@@ -46,6 +47,10 @@ var resting := false
 var recruit_offer: Array = []      # profiles offered at the end of every 5th Shift (G-063)
 var events: Array = []             # this Shift's notable events, for the Shift Summary
 var _shift_start_amounts: Dictionary = {}
+var research: Dictionary = {}           # research.json
+var research_done: Array = []           # finished tech ids
+var research_points: Dictionary = {}    # tech id -> points so far
+var active_research := ""               # what research benches are working on
 
 var _nav_dirty := true
 var _standable := PackedByteArray()
@@ -62,6 +67,7 @@ func setup(p_rules: Dictionary, p_buildings: Dictionary, p_arch: Dictionary = {}
 	arch = p_arch
 	if arch.is_empty():
 		arch = JSON.parse_string(FileAccess.get_file_as_string("res://data/archetypes.json"))
+	research = JSON.parse_string(FileAccess.get_file_as_string("res://data/research.json"))
 	width = int(rules.world.width)
 	height = int(rules.world.height)
 	materials.resize(width * height)
@@ -174,9 +180,26 @@ func generate(seed_value: int) -> void:
 					and materials[idx(c + Vector2i.DOWN)] != EMPTY and springs.size() < 6:
 				springs.append(c)
 	_nav_dirty = true
+	# A small iron vein a few tiles under the room, so smelting can be tried early (stage 2).
+	for x in range(rx + 11, rx + 15):
+		for y in range(ry + 9, ry + 11):
+			materials[idx(Vector2i(x, y))] = mats.iron
 	add_building("elevator", Vector2i(rx + 1, floor_y), true)
-	add_delver_of("miner", Vector2i(rx + 5, floor_y), "Miner")
-	add_delver_of("builder", Vector2i(rx + 6, floor_y), "Builder")
+	if rules.get("start", {}).get("choose_first", false):
+		# Conor 2026-12-20: one Delver, picked from three at the start.
+		recruit_offer = _offer(int(rules.start.get("offer", 3)))
+	else:
+		add_delver_of("miner", Vector2i(rx + 5, floor_y), "Miner")
+		add_delver_of("builder", Vector2i(rx + 6, floor_y), "Builder")
+
+
+func _offer(n: int) -> Array:
+	var kinds: Array = arch.archetypes.keys()
+	kinds.shuffle()
+	var out: Array = []
+	for k in kinds.slice(0, n):
+		out.append(new_profile(k))
+	return out
 
 
 func elevator_door() -> Vector2i:
@@ -471,6 +494,9 @@ func queue_build(kind: String, c: Vector2i) -> String:
 		cost = r.cost
 		t = float(r.build_time)
 	else:
+		var tech := locked_by(kind)
+		if tech != "":
+			return "Research %s first" % research.techs[tech].name
 		var why := can_place_building(kind, c)
 		if why != "":
 			return why
@@ -762,6 +788,11 @@ func _machine_wants_run(b: Dictionary) -> bool:
 	if not b.built or not b.on:
 		return false
 	var def := building_def(b.type)
+	if def.get("produces", {}).has("research"):
+		if active_research == "":
+			b.status = "Choose a research"
+			return false
+		return true
 	for r in def.get("consumes", {}):
 		if ledger.get_amount(r) < 0.01:
 			b.status = "Needs %s" % resource_name(r).to_lower()
@@ -848,7 +879,10 @@ func _tick_buildings(dt: float) -> void:
 			for r in def.get("consumes", {}):
 				ledger.consume(r, per_sec(def.consumes[r]) * dt * speed)
 			for r in def.produces:
-				ledger.add(r, per_sec(def.produces[r]) * dt * speed, true)
+				if r == "research":
+					_add_research(per_sec(def.produces[r]) * dt * speed)
+				else:
+					ledger.add(r, per_sec(def.produces[r]) * dt * speed, true)
 			b.status = "Running"
 		elif not b.on:
 			b.status = "Switched off"
@@ -890,6 +924,57 @@ func crop_stage(b: Dictionary) -> String:
 
 func resource_name(r: String) -> String:
 	return rules.get("resource_names", {}).get(r, r.capitalize())
+
+
+# ---------------------------------------------------------------- research (stage 2)
+
+func locked_by(type: String) -> String:
+	## The tech that still locks this building, or "" if it can be built.
+	for id in research.get("techs", {}):
+		if not id in research_done and type in research.techs[id].unlocks:
+			return id
+	return ""
+
+
+func tech_state(id: String) -> String:
+	## "done", "active", "available" or "locked" (a required tech isn't done yet).
+	if id in research_done:
+		return "done"
+	if id == active_research:
+		return "active"
+	for req in research.techs[id].requires:
+		if not req in research_done:
+			return "locked"
+	return "available"
+
+
+func set_active_research(id: String) -> String:
+	if id != "" and tech_state(id) in ["done", "locked"]:
+		return "Can't research that yet"
+	active_research = id
+	_update_auto_jobs()
+	research_changed.emit()
+	return ""
+
+
+func has_built(type: String) -> bool:
+	for b in buildings.values():
+		if b.built and b.type == type:
+			return true
+	return false
+
+
+func _add_research(points: float) -> void:
+	if active_research == "":
+		return
+	var id := active_research
+	research_points[id] = float(research_points.get(id, 0.0)) + points
+	if research_points[id] >= float(research.techs[id].cost):
+		research_done.append(id)
+		active_research = ""
+		_log("Research complete: %s" % research.techs[id].name)
+		_update_auto_jobs()
+		research_changed.emit()
 
 
 # ---------------------------------------------------------------- tick
@@ -962,10 +1047,7 @@ func _make_summary() -> Dictionary:
 	recruit_offer = []
 	var every := int(rules.shift.get("recruit_every", 5))
 	if every > 0 and shift_number % every == 0 and arch.has("archetypes"):
-		var kinds: Array = arch.archetypes.keys()
-		kinds.shuffle()
-		for k in kinds.slice(0, 3):
-			recruit_offer.append(new_profile(k))
+		recruit_offer = _offer(3)
 	return {"shift": shift_number, "changes": changes, "events": events.duplicate(),
 		"recruits": recruit_offer}
 
@@ -1421,12 +1503,15 @@ func to_save() -> Dictionary:
 		"buildings": bs, "jobs": js, "delvers": ds, "amounts": ledger.amounts.duplicate(),
 		"next_id": _next_id, "game_time": game_time, "shift_number": shift_number,
 		"shift_time": shift_time, "resting": resting, "events": events,
-		"shift_start_amounts": _shift_start_amounts}
+		"shift_start_amounts": _shift_start_amounts, "recruit_offer": recruit_offer,
+		"research_done": research_done, "research_points": research_points, "active_research": active_research}
 
 
 func from_save(s: Dictionary) -> bool:
-	if int(s.get("version", 0)) != SAVE_VERSION or int(s.width) != width or int(s.height) != height:
-		return false  # migrations go here when the version changes
+	var version := int(s.get("version", 0))
+	if version < 1 or version > SAVE_VERSION or int(s.width) != width or int(s.height) != height:
+		return false
+	# v1 -> v2: research added (missing keys default to nothing researched).
 	materials = s.materials
 	ladders = s.ladders
 	springs = s.springs
@@ -1443,6 +1528,10 @@ func from_save(s: Dictionary) -> bool:
 	resting = bool(s.resting)
 	events = s.get("events", [])
 	_shift_start_amounts = s.get("shift_start_amounts", {})
+	recruit_offer = s.get("recruit_offer", [])
+	research_done = s.get("research_done", [])
+	research_points = s.get("research_points", {})
+	active_research = s.get("active_research", "")
 	building_at.fill(-1)
 	for b in buildings.values():
 		for c in building_cells(b):
