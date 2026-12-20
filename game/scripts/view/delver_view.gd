@@ -95,9 +95,28 @@ func _process(dt: float) -> void:
 	elif not working:
 		smoke.stop()
 	var want := 0.0 if d.moving else _share_offset()
+	var at := _machine_x()
+	if not is_nan(at):
+		want = at - feet.x  # stand right in front of the machine being used (Conor 2026-12-20)
+		sprite.texture = tex.away  # facing the machine
 	_spread = lerpf(_spread, want, minf(1.0, dt * 6.0))
 	position = feet + Vector2(_spread, 0)
 	sprite.position = offset
+
+
+func _machine_x() -> float:
+	## Centre x of the machine this Delver is operating or using, or NAN.
+	var bid := -1
+	if d.state == "working" and _job_kind() == "operate":
+		bid = sim.jobs[d.job].get("building", -1)
+	elif d.state == "using":
+		bid = d.target_building
+	if bid == -1 or not sim.buildings.has(bid):
+		return NAN
+	var b: Dictionary = sim.buildings[bid]
+	if absi(b.y - d.cell.y) > 0:
+		return NAN  # only when standing on the machine's own floor
+	return (b.x + b.w / 2.0) * T
 
 
 func _job_kind() -> String:

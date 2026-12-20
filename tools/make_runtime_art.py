@@ -69,6 +69,55 @@ def split_views(rel):
             start = None
     return parts
 
+def _luma(im):
+    a = np.asarray(im, dtype=np.float32)
+    return (a[..., 0] * 0.3 + a[..., 1] * 0.59 + a[..., 2] * 0.11) * (a[..., 3] / 255.0)
+
+
+def align_frames(ims):
+    """Line up the states and animation frames of one building (Conor 2026-12-20: animations
+    must not bob). Each image is matched to the first one on its lower body (smoke and flames on
+    top are ignored), then all are placed on one canvas and cropped to one shared box."""
+    names = list(ims)
+    ref = ims[names[0]]
+    P = 80
+    W = max(i.width for i in ims.values()) + 2 * P
+    H = max(i.height for i in ims.values()) + 2 * P
+    def canvas(im, dx, dy):
+        c = Image.new("RGBA", (W, H))
+        c.alpha_composite(im, (P + dx, H - P - im.height + dy))
+        return c
+    ref_c = canvas(ref, 0, 0)
+    y0 = int(H - P - ref.height * 0.55)
+    ref_l = _luma(ref_c)[y0:]
+    q = 4
+    ref_q = _luma(ref_c.resize((W // q, H // q)))[y0 // q:]
+    out = {names[0]: ref_c}
+    for n in names[1:]:
+        im = ims[n]
+        # Coarse search on quarter-size arrays (shift with numpy), then refine at full size.
+        base = _luma(canvas(im, 0, 0).resize((W // q, H // q)))
+        best = (1e30, 0, 0)
+        for dy in range(-16, 17):
+            for dx in range(-16, 17):
+                c = np.roll(np.roll(base, dy, axis=0), dx, axis=1)[y0 // q:]
+                sc = np.abs(c - ref_q).sum()
+                if sc < best[0]:
+                    best = (sc, dx * q, dy * q)
+        _, bx, by = best
+        best = (1e30, bx, by)
+        full = _luma(canvas(im, 0, 0))
+        for dy in range(by - 3, by + 4):
+            for dx in range(bx - 3, bx + 4):
+                sc = np.abs(np.roll(np.roll(full, dy, axis=0), dx, axis=1)[y0:] - ref_l).sum()
+                if sc < best[0]:
+                    best = (sc, dx, dy)
+        out[n] = canvas(im, best[1], best[2])
+    boxes = [c.getbbox() for c in out.values()]
+    box = (min(x[0] for x in boxes), min(x[1] for x in boxes), max(x[2] for x in boxes), max(x[3] for x in boxes))
+    return {k: c.crop(box) for k, c in out.items()}
+
+
 def fit(im, box_w, box_h):
     s = min(box_w / im.width, box_h / im.height)
     return im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
@@ -119,24 +168,22 @@ def main():
         if key.startswith("_"):
             continue
         ims = {}
-        # same_box: frames drawn in one grid (e.g. smoke above some frames) are cropped to one
-        # shared box so the machine itself never jumps between frames.
-        loader = (lambda r: Image.open(os.path.join(SRC, r)).convert("RGBA")) if b.get("same_box") else load_art
         for state, rel in b["art"].items():
             if isinstance(rel, list):
                 for i, r in enumerate(rel, start=1):
-                    ims[f"{state}_{i}"] = loader(r)
+                    ims[f"{state}_{i}"] = load_art(r)
             else:
-                ims[state] = loader(rel)
-        if b.get("same_box"):
-            boxes = [im.getbbox() for im in ims.values()]
-            box = (min(x[0] for x in boxes), min(x[1] for x in boxes), max(x[2] for x in boxes), max(x[3] for x in boxes))
-            ims = {k: im.crop(box) for k, im in ims.items()}
+                ims[state] = load_art(rel)
+        if len(ims) > 1:
+            ims = align_frames(ims)  # every state/frame the same size, machine body in one place
         bw, bh = b["draw"][0] * TILE, b["draw"][1] * TILE
         s = min(min(bw / im.width, bh / im.height) for im in ims.values())
         for state, im in ims.items():
             out = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
             save(out, f"buildings/{key}_{state}.png")
+    # Dug-out background (Conor 2026-12-20): tiled behind the terrain, 1024 px source -> 512.
+    bg = Image.open(os.path.join(SRC, "backgrounds", "dug_out.jpg")).convert("RGB")
+    save(bg.resize((2 * TILE, 2 * TILE), Image.LANCZOS), "backgrounds/dug_out.png")
     # Extras drawn by the world view
     save(fit(load_art("buildings/water_spring/water_spring.png"), TILE * 1.3, TILE * 0.9), "buildings/water_spring.png")
     for stage in ("planted", "growing", "ready"):

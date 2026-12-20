@@ -21,6 +21,16 @@ func _ready() -> void:
 	sim.generate(int(rules.world.seed))
 	var loaded := load_game()
 
+	# Conor's dug-out background, tiled behind the terrain (shows wherever ground is dug away).
+	var bg := Sprite2D.new()
+	bg.texture = load("res://art/backgrounds/dug_out.png")
+	bg.centered = false
+	bg.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	bg.region_enabled = true
+	bg.region_rect = Rect2(Vector2.ZERO, Vector2(sim.width, sim.height) * T)
+	bg.modulate = Color(0.72, 0.72, 0.72)
+	add_child(bg)
+
 	terrain = TileMapLayer.new()
 	terrain.set_script(load("res://scripts/view/terrain_view.gd"))
 	add_child(terrain)
@@ -45,6 +55,7 @@ func _ready() -> void:
 	hud.speed_changed.connect(func(s): speed = s)
 	hud.focus_requested.connect(func(p): camera.focus(p))
 	hud.selection_changed.connect(func(id): world_view.selected_building = id)
+	hud.ghost_changed.connect(func(g): world_view.ghost = g)
 	hud.save_requested.connect(_save_from_menu)
 	hud.new_game_requested.connect(new_game)
 	if loaded:
@@ -69,7 +80,8 @@ func _on_tap(world_pos: Vector2) -> void:
 			if not sim.cancel_dig(c):
 				why = sim.queue_dig(c)
 		"build":
-			why = sim.queue_build(hud.build_item, c)
+			hud.preview_build(c)  # silhouette first; the tick button places it
+			return
 		"cancel":
 			if not sim.cancel_at(c):
 				why = sim.queue_deconstruct(c)

@@ -83,7 +83,7 @@ func show_delver(id: int) -> void:
 	cols.add_child(left)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
-	top.add_child(UiKit.icon("res://art/characters/%s_towards.png" % d.kind, 110))
+	top.add_child(UiKit.icon("res://art/characters/%s_towards.png" % d.kind, 70))
 	var who := VBoxContainer.new()
 	who.add_child(UiKit.label(sim.archetype_name(d.kind), 28))
 	var st := UiKit.label(sim.status_text(d), 22)
@@ -92,12 +92,12 @@ func show_delver(id: int) -> void:
 	who.add_child(st)
 	top.add_child(who)
 	left.add_child(top)
-	left.add_child(UiKit.label("Needs", 24))
+	left.add_child(UiKit.label("Needs", 22))
 	for n in rules.needs.order:
 		var v: float = d.needs[n]
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		row.add_child(UiKit.icon("res://art/needs/need_%s.png" % n, 40))
+		row.add_child(UiKit.icon("res://art/needs/need_%s.png" % n, 32))
 		var nl := UiKit.label(rules.needs[n].name, 22)
 		nl.custom_minimum_size = Vector2(100, 0)
 		row.add_child(nl)
@@ -106,6 +106,21 @@ func show_delver(id: int) -> void:
 		row.add_child(b)
 		row.add_child(UiKit.label("%d" % roundi(v), 20))
 		left.add_child(row)
+	# Work switches (Conor 2026-12-20): which kinds of job this Delver takes.
+	left.add_child(UiKit.label("Jobs they do (tap to switch)", 21))
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 3)
+	grid.add_theme_constant_override("v_separation", 4)
+	for pair in [["dig", "Dig"], ["build", "Build"], ["operate", "Machines"], ["farm", "Farm"]]:
+		var on: bool = d.get("work", {}).get(pair[0], true)
+		var b := UiKit.button(("✓ " if on else "✕ ") + pair[1], Vector2(0, 46), 17)
+		b.modulate = Color.WHITE if on else Color(1, 0.6, 0.55)
+		b.pressed.connect(func():
+			sim.set_work_allowed(d, pair[0], not on)
+			show_delver(id))
+		grid.add_child(b)
+	left.add_child(grid)
 	# Right: one row per skill, coloured by aptitude, with a text label (G-055 accessibility).
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL

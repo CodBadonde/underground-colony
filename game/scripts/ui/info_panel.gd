@@ -130,6 +130,18 @@ func _fill_building(b: Dictionary) -> void:
 			speed = Skills.work_speed(d.skills[sk].level)
 			who = "Worked by %s (%s %d, %d%% speed)" % [d.name, sim.arch.skill_names[sk], d.skills[sk].level, roundi(speed * 100)]
 		_box.add_child(UiKit.label(who, 20))
+	if b.built and (def.get("operator", false) or def.has("crop")):
+		# Assign one Delver to this machine (Conor 2026-12-20); tap to cycle through the crew.
+		var who_id: int = b.get("assigned", -1)
+		var who_d := sim.delver_by_id(who_id)
+		var ab := UiKit.button("Assigned to: " + (who_d.name if not who_d.is_empty() else "anyone") + "  ▸", Vector2(W - 30, 56), 21)
+		ab.pressed.connect(func():
+			var ids: Array = [-1]
+			for d in sim.delvers:
+				ids.append(d.id)
+			sim.assign_building(b.id, ids[(ids.find(who_id) + 1) % ids.size()])
+			refresh())
+		_box.add_child(ab)
 	if def.has("consumes"):
 		_box.add_child(UiKit.label("Uses" + (" (while running)" if not b.running else ""), 22, Color(1, 0.75, 0.6)))
 		for r in def.consumes:

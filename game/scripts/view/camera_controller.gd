@@ -6,7 +6,7 @@ extends Camera2D
 signal tapped(world_pos: Vector2)
 
 const T := 256.0
-const TILES_HIGH_MIN_ZOOM := 10.0
+const TILES_HIGH_MIN_ZOOM := 20.0   # Conor 2026-12-20 (was 10, D-003)
 const MAX_ZOOM_IN := 2.5
 const TAP_SLOP := 18.0
 
