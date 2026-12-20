@@ -454,3 +454,48 @@ func test_operators_stand_in_front() -> void:
 		w.tick(0.1)
 	var d: Dictionary = w.delvers[0]
 	check(d.state == "working" and (d.cell.x == 10 or d.cell.x == 11) and d.cell.y == 5, "the cook stands in front of the grill")
+
+
+func test_storage_limit_pauses_digging() -> void:
+	var w := make_world()
+	w.ledger.amounts.dirt = w.ledger.capacity.dirt
+	check(w.full_stores().has("dirt"), "dirt store reported full")
+	w.queue_dig(Vector2i(8, 6))
+	w.tick(0.1)
+	check(w._job_blocked(w.jobs.values()[0]), "dig of mud waits while dirt storage is full")
+	var cap: float = w.ledger.capacity.dirt
+	w.add_building("storage_crate", Vector2i(12, 5), true)
+	check(w.ledger.capacity.dirt == cap + 200.0 and not w._job_blocked(w.jobs.values()[0]), "a crate adds room and digging resumes")
+
+
+func test_workshop_and_upgrade() -> void:
+	var w := make_world()
+	w.ledger.amounts.iron = 20.0
+	w.ledger.amounts.parts = 0.0
+	w.ledger.amounts.water = 100.0
+	var ws := w.add_building("workshop", Vector2i(3, 5), true)
+	w.add_delver_of("mechanic", Vector2i(6, 5))
+	for i in 600:
+		w.tick(0.1)
+	check(w.ledger.get_amount("parts") > 0.3, "workshop turns iron into parts")
+	w.springs = [Vector2i(14, 5)]
+	var pump := w.add_building("water_pump", Vector2i(13, 5), true)
+	check(w.can_upgrade(w.buildings[pump]).begins_with("Research"), "upgrades need research")
+	w.research_done.append("upgrades")
+	w.ledger.amounts.parts = 5.0
+	check(w.queue_upgrade(pump) == "", "upgrade queued")
+	for i in 600:
+		w.tick(0.1)
+	check(int(w.buildings[pump].get("level", 1)) == 2 and w.building_name(w.buildings[pump]) == "Hand water pump II", "pump upgraded in place")
+	check(is_equal_approx(w.level_mult(w.buildings[pump]), 1.5), "level II makes 50% more")
+
+
+func test_goals_and_tech_effects() -> void:
+	var w := make_world()
+	check(w.current_goals(3) == [0, 1, 2], "first three goals offered")
+	w.add_building("bed", Vector2i(10, 5), true)
+	w.tick(1.1)
+	check(2 in w.goals_done and w.current_goals(3) == [0, 1, 3], "building a bed ticks its goal")
+	check(w.tech_mult("dig_speed") == 1.0, "no dig bonus before research")
+	w.research_done.append("iron_tools")
+	check(w.tech_mult("dig_speed") == 1.5, "iron tools dig 50% faster")

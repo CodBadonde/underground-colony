@@ -3,7 +3,7 @@
 **Read this first, update it last.** Overwrite the sections below at the end of every session;
 git history keeps the old versions.
 
-_Last updated: 2026-12-19 by Account A_
+_Last updated: 2026-12-20 by Account A_
 
 ## Current stage
 
@@ -37,7 +37,12 @@ See `docs/stages/stage-02-mining-construction-research.md`.
   in front of the machine they use; mushrooms small/medium/large with a growth bar; terrain blends
   (mud base layer + material overlay layer); ladder shafts down; assign a Delver to a machine, per-Delver
   job switches; Conor's dug-out background; zoom out to 20 tiles high; placement silhouette with ✓/✕.
-- 91 headless tests pass. CI: tests on every push; Android debug APK published to the "playtest" pre-release on every push to `main`.
+- **v0.5.0 (playtest round 4 + "Do everything", G-069):** smoke for every machine job; operators always stand
+  in front of their machine; fog of war (`fog_view.gd`); Conor's second background texture; biomes, chambers,
+  winding tunnels, shafts, water pools and ore seams; thought bubbles; first goals panel; looping machine sounds;
+  storage limits with a storage crate; workshop (iron → parts); in-place upgrades (O-017 decided); second research
+  branch. Grill uses Conor's unlit art when idle.
+- 107 headless tests pass. CI: tests on every push; Android debug APK published to the "playtest" pre-release on every push to `main`.
 
 ## Work in progress
 
@@ -47,17 +52,13 @@ See `docs/stages/stage-02-mining-construction-research.md`.
 
 ## Exact next step
 
-1. Wait for Conor's playtest of v0.4.0. Also unanswered: the world-richness plan (biomes, cave shapes,
-   back walls, darkness, pools, points of interest; see the thread summary in CHANGELOG 2026-12-20) and the
-   stage 2 plan (storage limits, workshop + parts, second research branch, upgrades).
-2. Next stage 2 items (see the stage file): stockpile capacity with a storage building (needs art),
-   uses for iron, more research, building upgrades once Conor confirms O-017.
+1. Wait for Conor's playtest of v0.5.0 and fix what he reports.
+2. Stage 2 checklist items are all ticked; after Conor's playtest, run the stage 2 gate (stage file test checklist).
 
 ## Waiting on Conor
 
-- Playtest feedback on v0.4.0 (balance numbers are placeholders: D-013).
-- O-017 building upgrades: proposed in place first, modules later; not confirmed.
-- Art still missing: grill "off" (idle is dimmed for now); a storage crate/bin for dirt and stone; iron bar icon; grill off state, off/working states for pumps and the water oxygen generator,
+- Playtest feedback on v0.5.0 (balance numbers are placeholders: D-013).
+- Art still missing: iron bar and parts icons; off/working states for pumps and the water oxygen generator;
   resource icons for iron ore, silver ore, lime, sand, rare mineral (inventory shows text only).
 
 ## Known problems
@@ -65,7 +66,6 @@ See `docs/stages/stage-02-mining-construction-research.md`.
 - All numbers are placeholders (game_rules.json, buildings.json, archetypes.json).
 - No oxygen means Delvers lose health and collapse; they only recover once oxygen returns.
 - Delvers don't plan their own ladders; jobs out of reach show the can't-reach alert.
-- Direct job-to-Delver assignment not built (Delvers pick by priority, distance and skill).
 - Sounds are synthesized placeholders. Only one Android key (debug).
 - Save format: `user://colony.save` (var_to_str of `SimWorld.to_save()`, version 2), `.bak` kept.
 

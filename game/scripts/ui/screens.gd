@@ -351,8 +351,16 @@ func show_research() -> void:
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	intro.custom_minimum_size = Vector2(900, 0)
 	content.add_child(intro)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(920, 380)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	content.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	scroll.add_child(list)
 	for id in sim.research.order:
-		content.add_child(_tech_row(id))
+		list.add_child(_tech_row(id))
 	var c := UiKit.button("Close", Vector2(220, 60), 26)
 	c.pressed.connect(close)
 	bottom.add_child(c)
@@ -379,14 +387,14 @@ func _tech_row(id: String) -> PanelContainer:
 	left.add_child(info)
 	var icons := HBoxContainer.new()
 	icons.add_theme_constant_override("separation", 6)
-	icons.add_child(UiKit.label("Unlocks:", 18))
+	icons.add_child(UiKit.label("Unlocks:" if not t.unlocks.is_empty() else "", 18))
 	for key in t.unlocks:
 		var def := sim.building_def(key)
 		icons.add_child(UiKit.icon("res://art/buildings/%s_%s.png" % [key, def.art.keys()[0]], 40))
 		icons.add_child(UiKit.label(def.name + "  ", 18))
 	left.add_child(icons)
 	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(190, 0)
+	right.custom_minimum_size = Vector2(200, 0)
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(right)
 	match state:

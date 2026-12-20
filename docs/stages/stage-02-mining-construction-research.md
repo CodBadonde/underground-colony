@@ -11,9 +11,9 @@ The player can mine, build, research and produce a processed resource.
 - [x] First research branch: Storage tanks → Water splitting; Smelting (`game/data/research.json`).
 - [x] Smelting furnace: iron ore + coal → iron bars (G-067). Issue #28.
 - [x] New colony start: pick 1 of 3 Delvers, minor materials (G-065). Issue #29.
-- [ ] Stockpile capacity for dirt/stone with a storage building (needs Conor's art for a storage crate/bin).
-- [ ] Uses for iron (recipes and building costs) and more research.
-- [ ] Building upgrades (O-017 proposal: in place first) once Conor confirms.
+- [x] Stockpile capacity for raw materials with a storage crate (G-069).
+- [x] Uses for iron: workshop makes machine parts; second research branch (G-069).
+- [x] Building upgrades in place (O-017 decided, G-069).
 
 ## Test checklist for Conor
 _Written when the stage is ready._

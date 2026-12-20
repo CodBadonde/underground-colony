@@ -31,6 +31,15 @@ func _ready() -> void:
 	bg.modulate = Color(0.85, 0.85, 0.85)
 	add_child(bg)
 
+	# Each biome tints the dug-out background a little (G-069).
+	var tint := Node2D.new()
+	tint.draw.connect(func():
+		var cols := [Color(0.3, 0.6, 0.25, 0.14), Color(0.1, 0.1, 0.12, 0.25), Color(0.6, 0.25, 0.15, 0.16), Color(0.3, 0.25, 0.7, 0.2)]
+		for y in sim.height:
+			for x in sim.width:
+				tint.draw_rect(Rect2(x * T, y * T, T, T), cols[sim.biome_at(Vector2i(x, y))]))
+	add_child(tint)
+
 	terrain = TileMapLayer.new()
 	terrain.set_script(load("res://scripts/view/terrain_view.gd"))
 	add_child(terrain)

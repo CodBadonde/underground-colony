@@ -10,7 +10,7 @@
     "U": {"name": "Untalented", "xp": 0.75, "color": [0.95, 0.6, 0.3]},
     "P": {"name": "Poor", "xp": 0.5, "color": [0.95, 0.3, 0.3]}
   },
-  "activity_xp": {"dig": 5, "build": 8, "deconstruct": 4, "plant": 3, "harvest": 6, "operate_per_min": 6},
+  "activity_xp": {"dig": 5, "build": 8, "deconstruct": 4, "upgrade": 8, "plant": 3, "harvest": 6, "operate_per_min": 6},
   "archetypes": {
     "miner":       {"name": "Miner",       "profile": [[10,"E"],[7,"T"],[2,"U"],[2,"U"],[4,"A"],[2,"U"],[2,"P"],[2,"P"],[5,"A"]]},
     "builder":     {"name": "Builder",     "profile": [[5,"A"],[10,"E"],[3,"U"],[3,"A"],[7,"T"],[2,"P"],[2,"P"],[2,"P"],[3,"A"]]},

@@ -4,6 +4,7 @@ Newest first. One line per merged change: date, stage, summary, PR or commit.
 
 | Date | Stage | Change | Ref |
 | --- | --- | --- | --- |
+| 2026-12-20 | 2 | v0.5.0 (G-069): smoke for every machine job, operators in front of machines, fog of war, new background, biomes/caves/chambers/pools/ore seams, thought bubbles, first goals, machine sounds, storage limits + crate, workshop + parts, in-place upgrades, second research branch. | `stage-2/playtest-feedback-4` |
 | 2026-12-20 | 2 | v0.4.0 playtest round 3 (G-068): menu fits, aligned animations, Delvers at machines, crop growth stages + bar, blended terrain, ladder shafts, machine assignment and job switches, dug-out background, 20-tile zoom, build silhouette with ✓/✕. Proposed (not yet approved): ONI-inspired world plan — biomes, cave shapes, back walls, darkness, pools, points of interest. | `stage-2/playtest-feedback-3` |
 | 2026-12-20 | 2 | v0.3.0: research bench, research screen and first research branch; smelting furnace; new start with 1 of 3 Delvers; stage 1 signed off; coding conventions. | `stage-2/research-and-furnace` |
 | 2026-12-19 | 1 | Base loop playtest v0.2.0: fixes #12 #13 #14 #16, 12 archetypes with skills/XP and needs, power/water/oxygen/food machines with on/off, tap pop-ups and Delver stats screen, Shift Summary with recruits, one-slot saving. | `stage-1/base-loop` |
