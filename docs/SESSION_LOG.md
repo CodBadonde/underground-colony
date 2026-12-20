@@ -17,3 +17,4 @@ Newest first. Every session appends one row before it ends, even if it was cut s
 | 2026-12-19 | A | 1 | Added art batch 4: research bench (cut out) and 5 terrain sets. | `stage-1/art-batch-4` | Start step 1 once Conor OKs the 4-step plan. |
 | 2026-12-19 | A | 1 | Built the whole base loop into one APK (v0.2.0): simulation, screens, saving. 69 tests. | `stage-1/base-loop` | Conor playtests v0.2.0. |
 | 2026-12-20 | A | 2 | Stage 1 signed off; built research, smelting and the new start (v0.3.0); wrote coding conventions (#7). | `stage-2/research-and-furnace` | Conor playtests v0.3.0. |
+| 2026-12-20 | A | 2 | Playtest round 3 fixes and requests (v0.4.0). 91 tests. | `stage-2/playtest-feedback-3` | Conor playtests v0.4.0; answer world plan. |

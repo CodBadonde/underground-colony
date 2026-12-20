@@ -319,6 +319,7 @@ func add_delver_profile(p: Dictionary, cell: Vector2i) -> void:
 		"state": "idle", "job": -1, "resume_job": -1, "facing": "towards", "moving": false, "jump": false,
 		"move_t": 0.0, "target_building": -1, "use": "", "busy_time": 0.0, "think": 0.0,
 		"hidden": false, "in_bed": -1, "needs": needs, "warn": "", "check": 0.0,
+		"work": {"dig": true, "build": true, "operate": true, "farm": true},
 	})
 	delver_added.emit(delvers.size() - 1)
 
@@ -413,7 +414,7 @@ func add_building(type: String, bl: Vector2i, built: bool) -> int:
 	var id := _new_id()
 	buildings[id] = {"id": id, "type": type, "x": bl.x, "y": bl.y, "w": int(fp[0]), "h": int(fp[1]),
 		"built": built, "occupant": -1, "sleeper": -1, "on": true, "running": false, "status": "",
-		"crop": "empty", "growth": 0.0}
+		"crop": "empty", "growth": 0.0, "assigned": -1}
 	for dy in int(fp[1]):
 		for dx in int(fp[0]):
 			building_at[idx(bl + Vector2i(dx, -dy))] = id
@@ -480,19 +481,15 @@ func queue_dig(c: Vector2i) -> String:
 	return ""
 
 
-func queue_build(kind: String, c: Vector2i) -> String:
-	## kind: "ladder", "floor", or a building type. c = target cell (bottom-left for buildings).
+func check_build(kind: String, c: Vector2i) -> String:
+	## Why kind can't be built at c ("" = it can). Used by the placement preview and queue_build.
 	if not in_bounds(c) or is_border(c):
 		return "Can't build there"
 	var cost: Dictionary
-	var t: float
-	var cells: Array = [c]
 	if kind == "ladder" or kind == "floor":
 		if not _free_to_build(c):
 			return "Space is taken"
-		var r: Dictionary = rules.ladder if kind == "ladder" else rules.built_floor
-		cost = r.cost
-		t = float(r.build_time)
+		cost = (rules.ladder if kind == "ladder" else rules.built_floor).cost
 	else:
 		var tech := locked_by(kind)
 		if tech != "":
@@ -500,11 +497,28 @@ func queue_build(kind: String, c: Vector2i) -> String:
 		var why := can_place_building(kind, c)
 		if why != "":
 			return why
+		cost = building_def(kind).cost
+	if not ledger.can_afford(cost):
+		return "Not enough materials"
+	return ""
+
+
+func queue_build(kind: String, c: Vector2i) -> String:
+	## kind: "ladder", "floor", or a building type. c = target cell (bottom-left for buildings).
+	var why := check_build(kind, c)
+	if why != "":
+		return why
+	var cost: Dictionary
+	var t: float
+	var cells: Array = [c]
+	if kind == "ladder" or kind == "floor":
+		var r: Dictionary = rules.ladder if kind == "ladder" else rules.built_floor
+		cost = r.cost
+		t = float(r.build_time)
+	else:
 		cells = _footprint(kind, c)
 		cost = building_def(kind).cost
 		t = float(building_def(kind).build_time)
-	if not ledger.can_afford(cost):
-		return "Not enough materials"
 	var paid := ledger.pay(cost)  # reserved now so nothing is double-spent (G-008)
 	for cell in cells:
 		if is_solid(cell) and _dig_job_on(cell) == -1:
@@ -647,7 +661,7 @@ func _remove_job(id: int) -> void:
 func _job_blocked(j: Dictionary) -> bool:
 	## Safety (G-033, G-034): don't remove a floor someone stands on; don't fill a cell someone is in.
 	if j.kind == "dig":
-		return delver_at(j.cell + MOVE_UP)
+		return delver_at(j.cell + MOVE_UP) and not has_ladder(j.cell + MOVE_UP)
 	if j.kind == "build" and j.what == "floor":
 		return delver_at(j.cell) or delver_at(j.cell + Vector2i.DOWN)  # feet or head in the cell
 	return false
@@ -667,8 +681,8 @@ func _can_work_from(stand: Vector2i, j: Dictionary) -> bool:
 		var dx: int = t.x - stand.x
 		var dy: int = t.y - stand.y
 		if absi(dx) <= rx and dy >= -up and dy <= down:
-			if j.kind == "dig" and stand == t + MOVE_UP:
-				continue  # never dig the tile you stand on
+			if j.kind == "dig" and stand == t + MOVE_UP and not has_ladder(stand):
+				continue  # never dig the tile you stand on (unless a ladder holds you: shafts)
 			if j.kind == "build" and j.what == "floor" and (stand == t or stand == t + Vector2i.DOWN):
 				continue  # never build a floor where your feet or head are
 			return true
@@ -910,7 +924,7 @@ func _tick_crop(b: Dictionary, def: Dictionary, dt: float) -> void:
 			b.status = "Growing %d%%" % int(b.growth * 100)
 			if b.growth >= 1.0:
 				b.crop = "ready"
-			if b.crop == "ready" or int(before * 3) != int(b.growth * 3):
+			if b.crop == "ready" or (before < 0.5) != (b.growth < 0.5):
 				building_changed.emit(b.id)
 
 
@@ -918,7 +932,7 @@ func crop_stage(b: Dictionary) -> String:
 	if b.crop == "ready":
 		return "ready"
 	if b.crop == "growing":
-		return "planted" if b.growth < 0.4 else "growing"
+		return "planted" if b.growth < 0.5 else "growing"
 	return ""
 
 
@@ -1253,9 +1267,49 @@ func _tick_delver(d: Dictionary, dt: float) -> void:
 				_wake(d)
 
 
+const WORK_TYPES := {"dig": "dig", "build": "build", "deconstruct": "build", "operate": "operate",
+	"plant": "farm", "harvest": "farm"}
+
+
+func may_do(d: Dictionary, j: Dictionary) -> bool:
+	## Assignment (Conor 2026-12-20): a machine assigned to a Delver is only worked by them, and
+	## each Delver can be switched off from kinds of work. An assignment beats the switch.
+	var bid: int = j.get("building", -1)
+	if bid != -1 and buildings.has(bid):
+		var who: int = buildings[bid].get("assigned", -1)
+		if who != -1:
+			return who == d.id
+	return d.get("work", {}).get(WORK_TYPES.get(j.kind, j.kind), true)
+
+
+func assigned_to(d: Dictionary, j: Dictionary) -> bool:
+	var bid: int = j.get("building", -1)
+	return bid != -1 and buildings.has(bid) and buildings[bid].get("assigned", -1) == d.id
+
+
+func set_work_allowed(d: Dictionary, kind: String, allowed: bool) -> void:
+	if not d.has("work"):
+		d.work = {}
+	d.work[kind] = allowed
+	if not allowed and jobs.has(d.job) and not may_do(d, jobs[d.job]):
+		_release(d)
+		d.state = "idle"
+
+
+func assign_building(bid: int, delver_id: int) -> void:
+	if not buildings.has(bid):
+		return
+	buildings[bid].assigned = delver_id
+	for d in delvers:
+		if jobs.has(d.job) and jobs[d.job].get("building", -1) == bid and not may_do(d, jobs[d.job]):
+			_release(d)
+			d.state = "idle"
+	building_changed.emit(bid)
+
+
 func _try_job(d: Dictionary, id: int) -> bool:
 	var j: Dictionary = jobs[id]
-	if j.claimed.size() >= _max_workers(j) or _build_waiting(j):
+	if j.claimed.size() >= _max_workers(j) or _build_waiting(j) or not may_do(d, j):
 		return false
 	var search := bfs(d.cell)
 	var s := _best_stand(search, j)
@@ -1336,13 +1390,15 @@ func _find_work(d: Dictionary) -> void:
 	var best_score := INF
 	for id in jobs:
 		var j: Dictionary = jobs[id]
-		if _build_waiting(j) or j.claimed.size() >= _max_workers(j):
+		if _build_waiting(j) or j.claimed.size() >= _max_workers(j) or not may_do(d, j):
 			continue
 		var s := _best_stand(search, j)
 		if s.x < 0:
 			continue
 		var lvl: int = d.skills[_job_skill(j)].level if d.has("skills") and d.skills.has(_job_skill(j)) else 1
 		var score: float = -int(j.priority) * 1000.0 + float(search.dist[s]) - lvl * 0.6
+		if assigned_to(d, j):
+			score -= 10000.0  # their own machine comes first
 		if score < best_score:
 			best_score = score
 			best_job = id

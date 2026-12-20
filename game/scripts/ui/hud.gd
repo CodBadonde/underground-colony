@@ -8,6 +8,7 @@ signal focus_requested(world_pos: Vector2)
 signal selection_changed(building_id: int)
 signal save_requested
 signal new_game_requested
+signal ghost_changed(ghost: Dictionary)
 
 const T := 256.0
 const BTN := 92
@@ -46,6 +47,8 @@ var _label_timer := 0.0
 var _warn_sig := ""
 var _delver_sig := ""
 var _research_btn: Button
+var _ghost: Dictionary = {}
+var _confirm := HBoxContainer.new()
 
 
 func setup(p_sim: SimWorld, p_rules: Dictionary) -> void:
@@ -61,6 +64,7 @@ func setup(p_sim: SimWorld, p_rules: Dictionary) -> void:
 	_build_tools()
 	_build_speed()
 	_build_build_menu()
+	_build_confirm()
 	info = InfoPanel.new()
 	info.setup(sim, rules)
 	info.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -81,7 +85,7 @@ func setup(p_sim: SimWorld, p_rules: Dictionary) -> void:
 	_toast.add_theme_constant_override("outline_size", 8)
 	_root.add_child(_toast)
 	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_hint.position = Vector2(-330, -150)
+	_hint.position = Vector2(-330, -250)
 	_hint.size = Vector2(660, 40)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_font_size_override("font_size", 22)
@@ -249,6 +253,58 @@ func _build_build_menu() -> void:
 	_show_category(_category)
 
 
+func _fit_build_menu() -> void:
+	## Keep the whole build menu on screen whatever the phone's width (Conor 2026-12-20).
+	_build_menu.reset_size()
+	var vp := _root.get_viewport_rect().size
+	_build_menu.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_build_menu.position = Vector2(maxf(10.0, vp.x - _build_menu.size.x - 10.0), vp.y - BTN - 24 - _build_menu.size.y)
+
+
+func _build_confirm() -> void:
+	## Tick / cross to place the previewed building (Conor 2026-12-20).
+	_confirm.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_confirm.position = Vector2(-120, -BTN - 120)
+	_confirm.add_theme_constant_override("separation", 40)
+	_confirm.visible = false
+	_root.add_child(_confirm)
+	for pair in [["✓", Color(0.2, 0.6, 0.25, 0.95), true], ["✕", Color(0.7, 0.2, 0.15, 0.95), false]]:
+		var b := UiKit.button(pair[0], Vector2(100, 100), 52)
+		var sb := UiKit.tint_panel(pair[1], 50)
+		b.add_theme_stylebox_override("normal", sb)
+		b.add_theme_stylebox_override("hover", sb)
+		b.add_theme_stylebox_override("pressed", sb)
+		b.add_theme_stylebox_override("disabled", sb)
+		b.pressed.connect(_on_confirm.bind(pair[2]))
+		_confirm.add_child(b)
+
+
+func preview_build(c: Vector2i) -> void:
+	var why := sim.check_build(build_item, c)
+	_ghost = {"item": build_item, "cell": c, "ok": why == ""}
+	ghost_changed.emit(_ghost)
+	_confirm.visible = true
+	_confirm.get_child(0).disabled = why != ""
+	_confirm.get_child(0).modulate = Color.WHITE if why == "" else Color(1, 1, 1, 0.35)
+	_hint.text = "Tap ✓ to build here, or tap somewhere else" if why == "" else why
+
+
+func _on_confirm(place: bool) -> void:
+	if place and not _ghost.is_empty():
+		var why := sim.queue_build(_ghost.item, _ghost.cell)
+		if why != "":
+			toast(why)
+			return
+	_clear_ghost()
+	_hint.text = "Tap where to build" if mode == "build" else ""
+
+
+func _clear_ghost() -> void:
+	_ghost = {}
+	_confirm.visible = false
+	ghost_changed.emit(_ghost)
+
+
 func _build_items(category: String) -> Array:
 	var items: Array = []
 	if category == "Basics":
@@ -265,6 +321,8 @@ func _build_items(category: String) -> Array:
 
 func _show_category(c: String) -> void:
 	_category = c
+	if _build_menu.visible:
+		_fit_build_menu.call_deferred()
 	for k in _tab_buttons:
 		_tab_buttons[k].modulate = Color(1.35, 1.2, 0.6) if k == c else Color.WHITE
 	UiKit.clear(_build_grid)
@@ -359,6 +417,7 @@ func _on_mode_pressed(m: String) -> void:
 		_build_menu.visible = not _build_menu.visible
 		if _build_menu.visible:
 			_show_category(_category)
+			_fit_build_menu.call_deferred()
 		elif mode == "build":
 			_set_mode("", "")
 		return
@@ -369,12 +428,13 @@ func _on_mode_pressed(m: String) -> void:
 func _on_build_item(key: String, label: String) -> void:
 	_build_menu.visible = false
 	_set_mode("build", key)
-	_hint.text = ("Building: %s. Tap where it goes (bottom-left tile)" % label) if sim.building_defs.has(key) else ("Building: %s. Tap a tile" % label)
+	_hint.text = ("Building: %s. Tap where it goes, then ✓" % label)
 
 
 func _set_mode(m: String, item: String) -> void:
 	mode = m
 	build_item = item
+	_clear_ghost()
 	for k in _mode_buttons:
 		_mode_buttons[k].modulate = Color(1.3, 1.2, 0.6) if k == m else Color.WHITE
 	match m:

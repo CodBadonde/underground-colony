@@ -113,7 +113,7 @@
   },
   "smelting_furnace": {
     "name": "Smelting furnace", "category": "Research", "footprint": [2, 2], "draw": [2, 2.5], "buildable": true,
-    "cost": {"stone": 30, "copper": 10}, "build_time": 8.0, "same_box": true,
+    "cost": {"stone": 30, "copper": 10}, "build_time": 8.0,
     "consumes": {"iron_ore": 4, "coal": 2}, "produces": {"iron": 2},
     "info": "Burns coal to melt iron ore into iron bars. Runs by itself while it has ore and coal.",
     "art": {"idle": "buildings/smelting_furnace/smelting_furnace_off.png",

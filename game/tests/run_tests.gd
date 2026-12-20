@@ -392,3 +392,41 @@ func test_start_offers_one_of_three() -> void:
 	w2.setup(load_json("res://data/game_rules.json"), load_json("res://data/buildings.json"))
 	w2.generate(12345)
 	check(w2.from_save(s) and w2.research_done.is_empty(), "version 1 saves still load")
+
+
+func test_ladder_shaft_down() -> void:
+	var w := make_world()
+	w.add_delver_of("miner", Vector2i(6, 5))
+	for y in range(6, 10):
+		check(w.queue_build("ladder", Vector2i(9, y)) == "", "ladder %d queued into the ground" % y)
+	for i in 3000:
+		w.tick(0.1)
+	var all := true
+	for y in range(6, 10):
+		all = all and w.has_ladder(Vector2i(9, y)) and not w.is_solid(Vector2i(9, y))
+	check(all, "a ladder shaft is dug and built 4 tiles down")
+
+
+func test_assign_machine_and_work_toggles() -> void:
+	var w := make_world()
+	var id := w.add_building("hand_crank_generator", Vector2i(12, 5), true)
+	w.add_delver_of("miner", Vector2i(5, 5))
+	w.add_delver_of("mechanic", Vector2i(4, 5))
+	var miner: Dictionary = w.delvers[0]
+	var mech: Dictionary = w.delvers[1]
+	w.set_work_allowed(mech, "operate", false)
+	w.assign_building(id, miner.id)
+	for i in 200:
+		w.tick(0.1)
+	var jid := w._auto_job(id, "operate")
+	check(jid != -1 and w.jobs[jid].workers == [miner.id], "only the assigned Delver works the machine")
+	w.assign_building(id, -1)
+	w.set_work_allowed(miner, "operate", false)
+	for i in 200:
+		w.tick(0.1)
+	jid = w._auto_job(id, "operate")
+	check(jid != -1 and w.jobs[jid].workers.is_empty(), "nobody operates when both have machines switched off")
+	w.set_work_allowed(mech, "operate", true)
+	for i in 200:
+		w.tick(0.1)
+	check(w.jobs[w._auto_job(id, "operate")].workers == [mech.id], "switching work back on lets them operate")

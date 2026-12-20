@@ -32,7 +32,12 @@ See `docs/stages/stage-02-mining-construction-research.md`.
   research bench + research screen (opens once a bench is built) with 3 techs; locked buildings greyed in
   the build menu (G-066); smelting furnace makes iron bars (G-067); a small iron vein under the start room.
   Save version 2 (v1 saves still load).
-- 83 headless tests pass. CI: tests on every push; Android debug APK published to the "playtest" pre-release on every push to `main`.
+- **v0.4.0 (playtest round 3, G-068):** build menu always fits on screen; machine frames aligned
+  (tools/make_runtime_art.py `align_frames`); grill shown dimmed when idle (no off art yet); Delvers stand
+  in front of the machine they use; mushrooms small/medium/large with a growth bar; terrain blends
+  (mud base layer + material overlay layer); ladder shafts down; assign a Delver to a machine, per-Delver
+  job switches; Conor's dug-out background; zoom out to 20 tiles high; placement silhouette with ✓/✕.
+- 91 headless tests pass. CI: tests on every push; Android debug APK published to the "playtest" pre-release on every push to `main`.
 
 ## Work in progress
 
@@ -42,15 +47,17 @@ See `docs/stages/stage-02-mining-construction-research.md`.
 
 ## Exact next step
 
-1. Wait for Conor's playtest of v0.3.0.
+1. Wait for Conor's playtest of v0.4.0. Also unanswered: the world-richness plan (biomes, cave shapes,
+   back walls, darkness, pools, points of interest; see the thread summary in CHANGELOG 2026-12-20) and the
+   stage 2 plan (storage limits, workshop + parts, second research branch, upgrades).
 2. Next stage 2 items (see the stage file): stockpile capacity with a storage building (needs art),
    uses for iron, more research, building upgrades once Conor confirms O-017.
 
 ## Waiting on Conor
 
-- Playtest feedback on v0.3.0 (balance numbers are placeholders: D-013).
+- Playtest feedback on v0.4.0 (balance numbers are placeholders: D-013).
 - O-017 building upgrades: proposed in place first, modules later; not confirmed.
-- Art still missing: a storage crate/bin for dirt and stone; iron bar icon; grill off state, off/working states for pumps and the water oxygen generator,
+- Art still missing: grill "off" (idle is dimmed for now); a storage crate/bin for dirt and stone; iron bar icon; grill off state, off/working states for pumps and the water oxygen generator,
   resource icons for iron ore, silver ore, lime, sand, rare mineral (inventory shows text only).
 
 ## Known problems

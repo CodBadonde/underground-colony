@@ -21,6 +21,7 @@ var _delver_nodes: Dictionary = {}     # id -> DelverView
 var _ladder_layer := Node2D.new()
 var _font: Font = ThemeDB.fallback_font
 var selected_building := -1
+var ghost: Dictionary = {}             # build preview: {item, cell, ok}
 
 
 func setup(p_sim: SimWorld) -> void:
@@ -98,9 +99,40 @@ func _draw() -> void:
 			var p := Vector2(j.cell.x * T + T - 44, j.cell.y * T + 44)
 			draw_circle(p, 34, Color(0.1, 0.1, 0.1, 0.85))
 			draw_string(_font, p + Vector2(-13, 15), str(j.priority), HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(1, 0.9, 0.4))
+	for b in sim.buildings.values():
+		if b.built and b.crop == "growing":
+			# Growth bar over the grow bed (Conor 2026-12-20).
+			var r := Rect2(b.x * T + 30, (b.y - 1) * T + SINK + 40, b.w * T - 60, 26)
+			draw_rect(r, Color(0.1, 0.1, 0.1, 0.8))
+			draw_rect(Rect2(r.position + Vector2(3, 3), Vector2((r.size.x - 6) * b.growth, r.size.y - 6)), Color(0.45, 0.85, 0.35))
+	_draw_ghost()
 	if selected_building != -1 and sim.buildings.has(selected_building):
 		var b: Dictionary = sim.buildings[selected_building]
 		draw_rect(Rect2(b.x * T, (b.y - b.h + 1) * T + SINK, b.w * T, b.h * T), Color(1, 0.9, 0.4, 0.9), false, 8.0)
+
+
+func _draw_ghost() -> void:
+	## Silhouette of what is about to be built: green if it fits, red if not.
+	if ghost.is_empty():
+		return
+	var c: Vector2i = ghost.cell
+	var col := Color(0.4, 1.0, 0.45, 0.6) if ghost.ok else Color(1.0, 0.35, 0.3, 0.6)
+	var item: String = ghost.item
+	if item == "ladder":
+		var w := ladder_tex.get_width()
+		draw_texture_rect(ladder_tex, Rect2(c.x * T + (T - w) / 2.0, c.y * T + SINK, w, T), false, col)
+	elif item == "floor":
+		draw_texture_rect(floor_tex, Rect2(c.x * T, c.y * T, T, T), false, col)
+	else:
+		var def := sim.building_def(item)
+		var tex: Texture2D = load("res://art/buildings/%s_%s.png" % [item, "vacant" if item == "toilet" else def.art.keys()[0]])
+		var fp: Array = def.footprint
+		var foot := Rect2(c.x * T, (c.y - int(fp[1]) + 1) * T + SINK, int(fp[0]) * T, int(fp[1]) * T)
+		draw_rect(foot, Color(col, 0.18))
+		draw_rect(foot, col, false, 6.0)
+		var tw := float(tex.get_width())
+		var th := float(tex.get_height())
+		draw_texture(tex, Vector2((c.x + int(fp[0]) / 2.0) * T - tw / 2.0, (c.y + 1) * T + SINK - th), col)
 
 
 func _on_building_added(id: int) -> void:
@@ -146,6 +178,8 @@ func _on_building_changed(id: int) -> void:
 	s.position = Vector2(x, bottom - th)
 	if not b.built:
 		s.modulate = Color(0.7, 0.85, 1.0, 0.45)
+	elif b.type == "grill" and not b.running:
+		s.modulate = Color(0.55, 0.55, 0.6)  # no "off" grill art yet: shown dimmed when idle
 	elif b.on:
 		s.modulate = Color.WHITE
 	else:
@@ -163,13 +197,16 @@ func _update_crop(s: Sprite2D, b: Dictionary, tw: float, th: float) -> void:
 	var stage := sim.crop_stage(b) if b.built else ""
 	if stage == "":
 		return
+	# Small when planted, medium mid-way, full size when ready (Conor 2026-12-20).
+	var scale: float = {"planted": 0.4, "growing": 0.7, "ready": 1.0}[stage]
 	var n := 3
 	for i in n:
 		var m := Sprite2D.new()
 		m.texture = _crop_tex[stage]
 		m.centered = false
-		var mw := float(m.texture.get_width())
-		var mh := float(m.texture.get_height())
+		m.scale = Vector2(scale, scale)
+		var mw := float(m.texture.get_width()) * scale
+		var mh := float(m.texture.get_height()) * scale
 		m.position = Vector2(tw * (i + 0.5) / n - mw / 2.0, th * 0.25 - mh)
 		crop.add_child(m)
 
